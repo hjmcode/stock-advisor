@@ -1,6 +1,10 @@
 # 编译产物
 target/
 
+# Python 缓存
+*.pyc
+__pycache__/
+
 # 日志文件
 *.log
 data/**/*.log
