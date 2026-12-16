@@ -1,0 +1,253 @@
+[ {
+  "symbol" : "000589",
+  "name" : "贵州轮胎",
+  "model" : 1,
+  "buyDate" : "2026-11-17",
+  "buyPrice" : 4.04,
+  "partialDone" : false
+}, {
+  "symbol" : "002001",
+  "name" : "新 和 成",
+  "model" : 1,
+  "buyDate" : "2026-11-17",
+  "buyPrice" : 25.851,
+  "partialDone" : false
+}, {
+  "symbol" : "603353",
+  "name" : "和顺石油",
+  "model" : 2,
+  "buyDate" : "2026-11-17",
+  "buyPrice" : 25.94,
+  "partialDone" : false
+}, {
+  "symbol" : "002625",
+  "name" : "光启技术",
+  "model" : 2,
+  "buyDate" : "2026-11-17",
+  "buyPrice" : 18.2,
+  "partialDone" : false
+}, {
+  "symbol" : "300603",
+  "name" : "立昂技术",
+  "model" : 1,
+  "buyDate" : "2026-11-18",
+  "buyPrice" : 7.23,
+  "partialDone" : false
+}, {
+  "symbol" : "000828",
+  "name" : "东莞控股",
+  "model" : 1,
+  "buyDate" : "2026-11-18",
+  "buyPrice" : 9.99,
+  "partialDone" : false
+}, {
+  "symbol" : "600452",
+  "name" : "涪陵电力",
+  "model" : 1,
+  "buyDate" : "2026-11-19",
+  "buyPrice" : 8.28,
+  "partialDone" : false
+}, {
+  "symbol" : "300062",
+  "name" : "中能电气",
+  "model" : 2,
+  "buyDate" : "2026-11-19",
+  "buyPrice" : 5.09,
+  "partialDone" : false
+}, {
+  "symbol" : "002356",
+  "name" : "鹏飞绿能",
+  "model" : 2,
+  "buyDate" : "2026-11-19",
+  "buyPrice" : 2.09,
+  "partialDone" : false
+}, {
+  "symbol" : "000593",
+  "name" : "德龙汇能",
+  "model" : 1,
+  "buyDate" : "2026-11-20",
+  "buyPrice" : 17.51,
+  "partialDone" : false
+}, {
+  "symbol" : "301013",
+  "name" : "利和兴",
+  "model" : 2,
+  "buyDate" : "2026-11-20",
+  "buyPrice" : 21.91,
+  "partialDone" : false
+}, {
+  "symbol" : "600936",
+  "name" : "北投科技",
+  "model" : 2,
+  "buyDate" : "2026-11-20",
+  "buyPrice" : 3.38,
+  "partialDone" : false
+}, {
+  "symbol" : "002774",
+  "name" : "快意电梯",
+  "model" : 1,
+  "buyDate" : "2026-11-23",
+  "buyPrice" : 14.16,
+  "partialDone" : false
+}, {
+  "symbol" : "603259",
+  "name" : "药明康德",
+  "model" : 1,
+  "buyDate" : "2026-11-23",
+  "buyPrice" : 146.55,
+  "partialDone" : false
+}, {
+  "symbol" : "002321",
+  "name" : "华英农业",
+  "model" : 1,
+  "buyDate" : "2026-11-24",
+  "buyPrice" : 1.76,
+  "partialDone" : false
+}, {
+  "symbol" : "301133",
+  "name" : "金钟股份",
+  "model" : 1,
+  "buyDate" : "2026-11-24",
+  "buyPrice" : 21.58,
+  "partialDone" : false
+}, {
+  "symbol" : "603516",
+  "name" : "淳中科技",
+  "model" : 2,
+  "buyDate" : "2026-11-25",
+  "buyPrice" : 44.93,
+  "partialDone" : false
+}, {
+  "symbol" : "300550",
+  "name" : "和仁科技",
+  "model" : 2,
+  "buyDate" : "2026-11-26",
+  "buyPrice" : 11.66,
+  "partialDone" : false
+}, {
+  "symbol" : "301049",
+  "name" : "超越科技",
+  "model" : 2,
+  "buyDate" : "2026-11-26",
+  "buyPrice" : 16.27,
+  "partialDone" : false
+}, {
+  "symbol" : "603668",
+  "name" : "天马科技",
+  "model" : 2,
+  "buyDate" : "2026-11-27",
+  "buyPrice" : 5.07,
+  "partialDone" : false
+}, {
+  "symbol" : "301039",
+  "name" : "中集车辆",
+  "model" : 1,
+  "buyDate" : "2026-11-30",
+  "buyPrice" : 7.08,
+  "partialDone" : false
+}, {
+  "symbol" : "300871",
+  "name" : "回盛生物",
+  "model" : 1,
+  "buyDate" : "2026-11-30",
+  "buyPrice" : 17.47,
+  "partialDone" : false
+}, {
+  "symbol" : "601228",
+  "name" : "广州港",
+  "model" : 1,
+  "buyDate" : "2026-12-01",
+  "buyPrice" : 3.13,
+  "partialDone" : false
+}, {
+  "symbol" : "511010",
+  "name" : "",
+  "model" : 1,
+  "buyDate" : "2026-12-02",
+  "buyPrice" : 141.602,
+  "partialDone" : false
+}, {
+  "symbol" : "600671",
+  "name" : "天目药业",
+  "model" : 2,
+  "buyDate" : "2026-12-02",
+  "buyPrice" : 13.39,
+  "partialDone" : false
+}, {
+  "symbol" : "300881",
+  "name" : "盛德鑫泰",
+  "model" : 2,
+  "buyDate" : "2026-12-07",
+  "buyPrice" : 21.07,
+  "partialDone" : false
+}, {
+  "symbol" : "000691",
+  "name" : "亚太实业",
+  "model" : 2,
+  "buyDate" : "2026-12-07",
+  "buyPrice" : 5.55,
+  "partialDone" : false
+}, {
+  "symbol" : "300661",
+  "name" : "圣邦股份",
+  "model" : 2,
+  "buyDate" : "2026-12-09",
+  "buyPrice" : 68.0,
+  "partialDone" : false
+}, {
+  "symbol" : "603809",
+  "name" : "豪能股份",
+  "model" : 1,
+  "buyDate" : "2026-12-10",
+  "buyPrice" : 8.1,
+  "partialDone" : false
+}, {
+  "symbol" : "002403",
+  "name" : "爱仕达",
+  "model" : 1,
+  "buyDate" : "2026-12-10",
+  "buyPrice" : 10.01,
+  "partialDone" : false
+}, {
+  "symbol" : "300071",
+  "name" : "福石控股",
+  "model" : 1,
+  "buyDate" : "2026-12-11",
+  "buyPrice" : 3.73,
+  "partialDone" : false
+}, {
+  "symbol" : "603135",
+  "name" : "中重科技",
+  "model" : 1,
+  "buyDate" : "2026-12-11",
+  "buyPrice" : 7.74,
+  "partialDone" : false
+}, {
+  "symbol" : "002249",
+  "name" : "大洋电机",
+  "model" : 1,
+  "buyDate" : "2026-12-14",
+  "buyPrice" : 6.46,
+  "partialDone" : false
+}, {
+  "symbol" : "002313",
+  "name" : "日海智能",
+  "model" : 1,
+  "buyDate" : "2026-12-14",
+  "buyPrice" : 7.74,
+  "partialDone" : false
+}, {
+  "symbol" : "001255",
+  "name" : "博菲电气",
+  "model" : 2,
+  "buyDate" : "2026-12-15",
+  "buyPrice" : 20.63,
+  "partialDone" : false
+}, {
+  "symbol" : "300747",
+  "name" : "锐科激光",
+  "model" : 1,
+  "buyDate" : "2026-12-16",
+  "buyPrice" : 35.17,
+  "partialDone" : false
+} ]

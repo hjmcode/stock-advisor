@@ -1,0 +1,17 @@
+# 编译产物
+target/
+
+# 日志文件
+*.log
+data/**/*.log
+
+# IDE / 编辑器
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# 系统文件
+Thumbs.db
+desktop.ini

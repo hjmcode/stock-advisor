@@ -1,0 +1,1217 @@
+﻿Compiled from "ScanService.java"
+public class com.mk.stockadvisor.service.ScanService {
+  private static final org.slf4j.Logger log;
+
+  private static final java.time.format.DateTimeFormatter TS;
+
+  private static final java.util.List<com.mk.stockadvisor.service.AnalysisService$FilterPreset> SCAN_MODES;
+
+  private final com.mk.stockadvisor.service.MarketDataService marketDataService;
+
+  private final com.mk.stockadvisor.service.AnalysisService analysisService;
+
+  private final com.mk.stockadvisor.service.IndicatorService indicatorService;
+
+  private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
+  private int recentBars;
+
+  private int maxStaleDays;
+
+  private int concurrency;
+
+  private final java.util.concurrent.atomic.AtomicBoolean running;
+
+  private volatile java.util.Map<java.lang.String, com.mk.stockadvisor.service.ScanService$ScanResult> lastResults;
+
+  private final java.util.Map<java.lang.String, com.mk.stockadvisor.service.ScanService$CachedAnalysis> analysisCache;
+
+  private volatile java.util.Map<java.lang.String, java.lang.String> nameIndex;
+
+  private volatile long nameIndexMtime;
+
+  public com.mk.stockadvisor.service.ScanService(com.mk.stockadvisor.service.MarketDataService, com.mk.stockadvisor.service.AnalysisService, com.mk.stockadvisor.service.IndicatorService);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: new           #7                  // class com/fasterxml/jackson/databind/ObjectMapper
+       8: dup
+       9: invokespecial #9                  // Method com/fasterxml/jackson/databind/ObjectMapper."<init>":()V
+      12: putfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+      15: aload_0
+      16: new           #16                 // class java/util/concurrent/atomic/AtomicBoolean
+      19: dup
+      20: iconst_0
+      21: invokespecial #18                 // Method java/util/concurrent/atomic/AtomicBoolean."<init>":(Z)V
+      24: putfield      #21                 // Field running:Ljava/util/concurrent/atomic/AtomicBoolean;
+      27: aload_0
+      28: invokestatic  #25                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+      31: putfield      #31                 // Field lastResults:Ljava/util/Map;
+      34: aload_0
+      35: new           #35                 // class java/util/concurrent/ConcurrentHashMap
+      38: dup
+      39: invokespecial #37                 // Method java/util/concurrent/ConcurrentHashMap."<init>":()V
+      42: putfield      #38                 // Field analysisCache:Ljava/util/Map;
+      45: aload_0
+      46: invokestatic  #25                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+      49: putfield      #41                 // Field nameIndex:Ljava/util/Map;
+      52: aload_0
+      53: lconst_0
+      54: putfield      #44                 // Field nameIndexMtime:J
+      57: aload_0
+      58: aload_1
+      59: putfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+      62: aload_0
+      63: aload_2
+      64: putfield      #52                 // Field analysisService:Lcom/mk/stockadvisor/service/AnalysisService;
+      67: aload_0
+      68: aload_3
+      69: putfield      #56                 // Field indicatorService:Lcom/mk/stockadvisor/service/IndicatorService;
+      72: return
+
+  public boolean triggerAsync();
+    Code:
+       0: aload_0
+       1: getfield      #21                 // Field running:Ljava/util/concurrent/atomic/AtomicBoolean;
+       4: invokevirtual #60                 // Method java/util/concurrent/atomic/AtomicBoolean.get:()Z
+       7: ifeq          12
+      10: iconst_0
+      11: ireturn
+      12: new           #64                 // class java/lang/Thread
+      15: dup
+      16: aload_0
+      17: invokedynamic #66,  0             // InvokeDynamic #0:run:(Lcom/mk/stockadvisor/service/ScanService;)Ljava/lang/Runnable;
+      22: ldc           #70                 // String scan-manual
+      24: invokespecial #72                 // Method java/lang/Thread."<init>":(Ljava/lang/Runnable;Ljava/lang/String;)V
+      27: astore_1
+      28: aload_1
+      29: iconst_1
+      30: invokevirtual #75                 // Method java/lang/Thread.setDaemon:(Z)V
+      33: aload_1
+      34: invokevirtual #78                 // Method java/lang/Thread.start:()V
+      37: iconst_1
+      38: ireturn
+
+  public boolean isRunning();
+    Code:
+       0: aload_0
+       1: getfield      #21                 // Field running:Ljava/util/concurrent/atomic/AtomicBoolean;
+       4: invokevirtual #60                 // Method java/util/concurrent/atomic/AtomicBoolean.get:()Z
+       7: ireturn
+
+  private void runScan();
+    Code:
+       0: aload_0
+       1: getfield      #21                 // Field running:Ljava/util/concurrent/atomic/AtomicBoolean;
+       4: iconst_0
+       5: iconst_1
+       6: invokevirtual #81                 // Method java/util/concurrent/atomic/AtomicBoolean.compareAndSet:(ZZ)Z
+       9: ifne          23
+      12: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+      15: ldc           #89                 // String scan skipped: previous round still running
+      17: invokeinterface #91,  2           // InterfaceMethod org/slf4j/Logger.info:(Ljava/lang/String;)V
+      22: return
+      23: aload_0
+      24: invokevirtual #97                 // Method doScan:()V
+      27: aload_0
+      28: getfield      #21                 // Field running:Ljava/util/concurrent/atomic/AtomicBoolean;
+      31: iconst_0
+      32: invokevirtual #100                // Method java/util/concurrent/atomic/AtomicBoolean.set:(Z)V
+      35: goto          49
+      38: astore_1
+      39: aload_0
+      40: getfield      #21                 // Field running:Ljava/util/concurrent/atomic/AtomicBoolean;
+      43: iconst_0
+      44: invokevirtual #100                // Method java/util/concurrent/atomic/AtomicBoolean.set:(Z)V
+      47: aload_1
+      48: athrow
+      49: return
+    Exception table:
+       from    to  target type
+          23    27    38   any
+
+  private void doScan();
+    Code:
+       0: invokestatic  #103                // Method java/lang/System.currentTimeMillis:()J
+       3: lstore_1
+       4: aload_0
+       5: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+       8: invokevirtual #109                // Method com/mk/stockadvisor/service/MarketDataService.listCachedSymbols:()Ljava/util/List;
+      11: astore_3
+      12: aload_3
+      13: invokeinterface #115,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+      18: ifeq          32
+      21: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+      24: ldc           #120                // String scan: no cached symbols, skip
+      26: invokeinterface #91,  2           // InterfaceMethod org/slf4j/Logger.info:(Ljava/lang/String;)V
+      31: return
+      32: aload_0
+      33: invokevirtual #122                // Method reloadNameIndex:()V
+      36: iconst_1
+      37: aload_0
+      38: getfield      #125                // Field concurrency:I
+      41: invokestatic  #129                // Method java/lang/Math.max:(II)I
+      44: istore        4
+      46: new           #135                // class java/util/concurrent/atomic/AtomicInteger
+      49: dup
+      50: iconst_0
+      51: invokespecial #137                // Method java/util/concurrent/atomic/AtomicInteger."<init>":(I)V
+      54: astore        5
+      56: new           #35                 // class java/util/concurrent/ConcurrentHashMap
+      59: dup
+      60: invokespecial #37                 // Method java/util/concurrent/ConcurrentHashMap."<init>":()V
+      63: astore        6
+      65: new           #140                // class java/util/LinkedHashMap
+      68: dup
+      69: invokespecial #142                // Method java/util/LinkedHashMap."<init>":()V
+      72: astore        7
+      74: getstatic     #143                // Field SCAN_MODES:Ljava/util/List;
+      77: invokeinterface #147,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+      82: astore        8
+      84: aload         8
+      86: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      91: ifeq          130
+      94: aload         8
+      96: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     101: checkcast     #160                // class com/mk/stockadvisor/service/AnalysisService$FilterPreset
+     104: astore        9
+     106: aload         7
+     108: aload_0
+     109: aload         9
+     111: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     114: new           #166                // class java/util/ArrayList
+     117: dup
+     118: invokespecial #168                // Method java/util/ArrayList."<init>":()V
+     121: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     126: pop
+     127: goto          84
+     130: iload         4
+     132: invokestatic  #173                // Method java/util/concurrent/Executors.newFixedThreadPool:(I)Ljava/util/concurrent/ExecutorService;
+     135: astore        8
+     137: new           #166                // class java/util/ArrayList
+     140: dup
+     141: aload_3
+     142: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     147: invokespecial #183                // Method java/util/ArrayList."<init>":(I)V
+     150: astore        9
+     152: aload_3
+     153: invokeinterface #147,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     158: astore        10
+     160: aload         10
+     162: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     167: ifeq          212
+     170: aload         10
+     172: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     177: checkcast     #184                // class java/lang/String
+     180: astore        11
+     182: aload         9
+     184: aload         8
+     186: aload_0
+     187: aload         11
+     189: aload         5
+     191: aload         6
+     193: invokedynamic #186,  0            // InvokeDynamic #1:call:(Lcom/mk/stockadvisor/service/ScanService;Ljava/lang/String;Ljava/util/concurrent/atomic/AtomicInteger;Ljava/util/Map;)Ljava/util/concurrent/Callable;
+     198: invokeinterface #190,  2          // InterfaceMethod java/util/concurrent/ExecutorService.submit:(Ljava/util/concurrent/Callable;)Ljava/util/concurrent/Future;
+     203: invokeinterface #196,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+     208: pop
+     209: goto          160
+     212: aload         9
+     214: invokeinterface #147,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     219: astore        10
+     221: aload         10
+     223: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     228: ifeq          273
+     231: aload         10
+     233: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     238: checkcast     #200                // class java/util/concurrent/Future
+     241: astore        11
+     243: aload         11
+     245: invokeinterface #202,  1          // InterfaceMethod java/util/concurrent/Future.get:()Ljava/lang/Object;
+     250: checkcast     #26                 // class java/util/Map
+     253: aload         7
+     255: invokedynamic #204,  0            // InvokeDynamic #2:accept:(Ljava/util/Map;)Ljava/util/function/BiConsumer;
+     260: invokeinterface #208,  2          // InterfaceMethod java/util/Map.forEach:(Ljava/util/function/BiConsumer;)V
+     265: goto          270
+     268: astore        12
+     270: goto          221
+     273: aload         8
+     275: invokeinterface #214,  1          // InterfaceMethod java/util/concurrent/ExecutorService.shutdown:()V
+     280: goto          295
+     283: astore        13
+     285: aload         8
+     287: invokeinterface #214,  1          // InterfaceMethod java/util/concurrent/ExecutorService.shutdown:()V
+     292: aload         13
+     294: athrow
+     295: aload_0
+     296: aload         7
+     298: aload         6
+     300: invokevirtual #217                // Method filterStale:(Ljava/util/Map;Ljava/util/Map;)I
+     303: istore        9
+     305: invokestatic  #221                // Method java/time/LocalDateTime.now:()Ljava/time/LocalDateTime;
+     308: getstatic     #227                // Field TS:Ljava/time/format/DateTimeFormatter;
+     311: invokevirtual #231                // Method java/time/LocalDateTime.format:(Ljava/time/format/DateTimeFormatter;)Ljava/lang/String;
+     314: astore        10
+     316: new           #140                // class java/util/LinkedHashMap
+     319: dup
+     320: invokespecial #142                // Method java/util/LinkedHashMap."<init>":()V
+     323: astore        11
+     325: new           #235                // class java/lang/StringBuilder
+     328: dup
+     329: invokespecial #237                // Method java/lang/StringBuilder."<init>":()V
+     332: astore        12
+     334: getstatic     #143                // Field SCAN_MODES:Ljava/util/List;
+     337: invokeinterface #147,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     342: astore        13
+     344: aload         13
+     346: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     351: ifeq          491
+     354: aload         13
+     356: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     361: checkcast     #160                // class com/mk/stockadvisor/service/AnalysisService$FilterPreset
+     364: astore        14
+     366: aload         7
+     368: aload_0
+     369: aload         14
+     371: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     374: invokeinterface #238,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     379: checkcast     #116                // class java/util/List
+     382: astore        15
+     384: aload         15
+     386: invokedynamic #241,  0            // InvokeDynamic #3:apply:()Ljava/util/function/Function;
+     391: invokestatic  #245                // InterfaceMethod java/util/Comparator.comparing:(Ljava/util/function/Function;)Ljava/util/Comparator;
+     394: invokeinterface #251,  1          // InterfaceMethod java/util/Comparator.reversed:()Ljava/util/Comparator;
+     399: invokedynamic #255,  0            // InvokeDynamic #4:apply:()Ljava/util/function/Function;
+     404: invokeinterface #256,  2          // InterfaceMethod java/util/Comparator.thenComparing:(Ljava/util/function/Function;)Ljava/util/Comparator;
+     409: invokeinterface #259,  2          // InterfaceMethod java/util/List.sort:(Ljava/util/Comparator;)V
+     414: aload         11
+     416: aload_0
+     417: aload         14
+     419: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     422: new           #263                // class com/mk/stockadvisor/service/ScanService$ScanResult
+     425: dup
+     426: aload         10
+     428: aload_3
+     429: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     434: aload         15
+     436: invokespecial #265                // Method com/mk/stockadvisor/service/ScanService$ScanResult."<init>":(Ljava/lang/String;ILjava/util/List;)V
+     439: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     444: pop
+     445: aload         12
+     447: invokevirtual #268                // Method java/lang/StringBuilder.length:()I
+     450: ifle          461
+     453: aload         12
+     455: bipush        47
+     457: invokevirtual #271                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     460: pop
+     461: aload         12
+     463: aload_0
+     464: aload         14
+     466: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     469: invokevirtual #275                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     472: bipush        32
+     474: invokevirtual #271                // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+     477: aload         15
+     479: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     484: invokevirtual #278                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     487: pop
+     488: goto          344
+     491: aload_0
+     492: aload         11
+     494: putfield      #31                 // Field lastResults:Ljava/util/Map;
+     497: aload_0
+     498: aload         11
+     500: invokevirtual #281                // Method saveResult:(Ljava/util/Map;)V
+     503: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     506: ldc_w         #285                // String [ɨ��] ���: {}ֻ, ����{}ֻ(���ิ��), ͣ��/����{}ֻ, ���� [{}], ��ʱ{}ms
+     509: iconst_5
+     510: anewarray     #2                  // class java/lang/Object
+     513: dup
+     514: iconst_0
+     515: aload_3
+     516: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     521: invokestatic  #287                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     524: aastore
+     525: dup
+     526: iconst_1
+     527: aload         5
+     529: invokevirtual #293                // Method java/util/concurrent/atomic/AtomicInteger.get:()I
+     532: invokestatic  #287                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     535: aastore
+     536: dup
+     537: iconst_2
+     538: iload         9
+     540: invokestatic  #287                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     543: aastore
+     544: dup
+     545: iconst_3
+     546: aload         12
+     548: aastore
+     549: dup
+     550: iconst_4
+     551: invokestatic  #103                // Method java/lang/System.currentTimeMillis:()J
+     554: lload_1
+     555: lsub
+     556: invokestatic  #295                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     559: aastore
+     560: invokeinterface #300,  3          // InterfaceMethod org/slf4j/Logger.info:(Ljava/lang/String;[Ljava/lang/Object;)V
+     565: return
+    Exception table:
+       from    to  target type
+         243   265   268   Class java/lang/Exception
+         137   273   283   any
+         283   285   283   any
+
+  private java.lang.String modeKey(com.mk.stockadvisor.service.AnalysisService$FilterPreset);
+    Code:
+       0: aload_1
+       1: invokevirtual #303                // Method com/mk/stockadvisor/service/AnalysisService$FilterPreset.name:()Ljava/lang/String;
+       4: invokevirtual #307                // Method java/lang/String.toLowerCase:()Ljava/lang/String;
+       7: areturn
+
+  private static java.lang.String buyGrade(double[], double[], double[], double[], int);
+    Code:
+       0: iload         4
+       2: aload_0
+       3: arraylength
+       4: if_icmpge     37
+       7: aload_1
+       8: iload         4
+      10: daload
+      11: invokestatic  #310                // Method java/lang/Double.isNaN:(D)Z
+      14: ifne          37
+      17: aload_2
+      18: iload         4
+      20: daload
+      21: invokestatic  #310                // Method java/lang/Double.isNaN:(D)Z
+      24: ifne          37
+      27: aload_3
+      28: iload         4
+      30: daload
+      31: invokestatic  #310                // Method java/lang/Double.isNaN:(D)Z
+      34: ifeq          41
+      37: ldc_w         #316                // String C
+      40: areturn
+      41: aload_0
+      42: iload         4
+      44: daload
+      45: dstore        5
+      47: dload         5
+      49: aload_2
+      50: iload         4
+      52: daload
+      53: dcmpl
+      54: ifle          84
+      57: aload_1
+      58: iload         4
+      60: daload
+      61: aload_2
+      62: iload         4
+      64: daload
+      65: dcmpl
+      66: iflt          84
+      69: aload_3
+      70: iload         4
+      72: daload
+      73: ldc2_w        #318                // double 65.0d
+      76: dcmpg
+      77: ifge          84
+      80: ldc_w         #320                // String A
+      83: areturn
+      84: dload         5
+      86: aload_2
+      87: iload         4
+      89: daload
+      90: dcmpl
+      91: ifgt          105
+      94: aload_3
+      95: iload         4
+      97: daload
+      98: ldc2_w        #322                // double 50.0d
+     101: dcmpg
+     102: ifge          109
+     105: ldc_w         #324                // String B
+     108: areturn
+     109: ldc_w         #316                // String C
+     112: areturn
+
+  private void reloadNameIndex();
+    Code:
+       0: aload_0
+       1: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+       4: invokevirtual #326                // Method com/mk/stockadvisor/service/MarketDataService.dataDir:()Ljava/nio/file/Path;
+       7: ldc_w         #330                // String stock-list.json
+      10: invokeinterface #332,  2          // InterfaceMethod java/nio/file/Path.resolve:(Ljava/lang/String;)Ljava/nio/file/Path;
+      15: astore_1
+      16: aload_1
+      17: iconst_0
+      18: anewarray     #338                // class java/nio/file/LinkOption
+      21: invokestatic  #340                // Method java/nio/file/Files.exists:(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Z
+      24: ifeq          185
+      27: aload_1
+      28: iconst_0
+      29: anewarray     #338                // class java/nio/file/LinkOption
+      32: invokestatic  #346                // Method java/nio/file/Files.getLastModifiedTime:(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/FileTime;
+      35: invokevirtual #350                // Method java/nio/file/attribute/FileTime.toMillis:()J
+      38: lstore_2
+      39: lload_2
+      40: aload_0
+      41: getfield      #44                 // Field nameIndexMtime:J
+      44: lcmp
+      45: ifeq          185
+      48: new           #140                // class java/util/LinkedHashMap
+      51: dup
+      52: invokespecial #142                // Method java/util/LinkedHashMap."<init>":()V
+      55: astore        4
+      57: aload_0
+      58: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+      61: aload_1
+      62: getstatic     #355                // Field java/nio/charset/StandardCharsets.UTF_8:Ljava/nio/charset/Charset;
+      65: invokestatic  #361                // Method java/nio/file/Files.readString:(Ljava/nio/file/Path;Ljava/nio/charset/Charset;)Ljava/lang/String;
+      68: invokevirtual #365                // Method com/fasterxml/jackson/databind/ObjectMapper.readTree:(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;
+      71: invokevirtual #369                // Method com/fasterxml/jackson/databind/JsonNode.iterator:()Ljava/util/Iterator;
+      74: astore        5
+      76: aload         5
+      78: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      83: ifeq          153
+      86: aload         5
+      88: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      93: checkcast     #370                // class com/fasterxml/jackson/databind/JsonNode
+      96: astore        6
+      98: aload         6
+     100: invokevirtual #372                // Method com/fasterxml/jackson/databind/JsonNode.isObject:()Z
+     103: ifeq          150
+     106: aload         6
+     108: ldc_w         #375                // String symbol
+     111: invokevirtual #377                // Method com/fasterxml/jackson/databind/JsonNode.has:(Ljava/lang/String;)Z
+     114: ifeq          150
+     117: aload         4
+     119: aload         6
+     121: ldc_w         #375                // String symbol
+     124: invokevirtual #381                // Method com/fasterxml/jackson/databind/JsonNode.path:(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;
+     127: invokevirtual #384                // Method com/fasterxml/jackson/databind/JsonNode.asText:()Ljava/lang/String;
+     130: aload         6
+     132: ldc_w         #387                // String name
+     135: invokevirtual #381                // Method com/fasterxml/jackson/databind/JsonNode.path:(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;
+     138: ldc_w         #388                // String
+     141: invokevirtual #390                // Method com/fasterxml/jackson/databind/JsonNode.asText:(Ljava/lang/String;)Ljava/lang/String;
+     144: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     149: pop
+     150: goto          76
+     153: aload_0
+     154: aload         4
+     156: putfield      #41                 // Field nameIndex:Ljava/util/Map;
+     159: aload_0
+     160: lload_2
+     161: putfield      #44                 // Field nameIndexMtime:J
+     164: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     167: ldc_w         #393                // String [ɨ��] ������������ {} ��
+     170: aload         4
+     172: invokeinterface #395,  1          // InterfaceMethod java/util/Map.size:()I
+     177: invokestatic  #287                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     180: invokeinterface #396,  3          // InterfaceMethod org/slf4j/Logger.info:(Ljava/lang/String;Ljava/lang/Object;)V
+     185: goto          204
+     188: astore_1
+     189: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     192: ldc_w         #399                // String load name index failed, cause: {}
+     195: aload_1
+     196: invokevirtual #401                // Method java/lang/Exception.getMessage:()Ljava/lang/String;
+     199: invokeinterface #404,  3          // InterfaceMethod org/slf4j/Logger.warn:(Ljava/lang/String;Ljava/lang/Object;)V
+     204: return
+    Exception table:
+       from    to  target type
+           0   185   188   Class java/lang/Exception
+
+  private java.util.Map<java.lang.String, com.mk.stockadvisor.service.ScanService$Hit> scanOne(java.lang.String, java.util.concurrent.atomic.AtomicInteger, java.util.Map<java.lang.String, java.lang.String>);
+    Code:
+       0: aload_0
+       1: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+       4: aload_1
+       5: invokevirtual #407                // Method com/mk/stockadvisor/service/MarketDataService.cacheFileOf:(Ljava/lang/String;)Ljava/nio/file/Path;
+       8: astore        4
+      10: aload         4
+      12: iconst_0
+      13: anewarray     #338                // class java/nio/file/LinkOption
+      16: invokestatic  #340                // Method java/nio/file/Files.exists:(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Z
+      19: ifne          26
+      22: invokestatic  #25                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+      25: areturn
+      26: aload         4
+      28: iconst_0
+      29: anewarray     #338                // class java/nio/file/LinkOption
+      32: invokestatic  #346                // Method java/nio/file/Files.getLastModifiedTime:(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/FileTime;
+      35: invokevirtual #350                // Method java/nio/file/attribute/FileTime.toMillis:()J
+      38: lstore        5
+      40: aload_0
+      41: getfield      #38                 // Field analysisCache:Ljava/util/Map;
+      44: aload_1
+      45: invokeinterface #238,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      50: checkcast     #410                // class com/mk/stockadvisor/service/ScanService$CachedAnalysis
+      53: astore        7
+      55: aload         7
+      57: ifnull        90
+      60: aload         7
+      62: invokevirtual #412                // Method com/mk/stockadvisor/service/ScanService$CachedAnalysis.mtime:()J
+      65: lload         5
+      67: lcmp
+      68: ifne          90
+      71: aload_3
+      72: aload_1
+      73: aload         7
+      75: invokevirtual #415                // Method com/mk/stockadvisor/service/ScanService$CachedAnalysis.lastDate:()Ljava/lang/String;
+      78: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      83: pop
+      84: aload         7
+      86: invokevirtual #418                // Method com/mk/stockadvisor/service/ScanService$CachedAnalysis.hits:()Ljava/util/Map;
+      89: areturn
+      90: aload_0
+      91: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+      94: aload_1
+      95: invokevirtual #421                // Method com/mk/stockadvisor/service/MarketDataService.readCacheOnly:(Ljava/lang/String;)Ljava/util/List;
+      98: astore        8
+     100: aload         8
+     102: invokeinterface #115,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     107: ifeq          114
+     110: invokestatic  #25                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+     113: areturn
+     114: aload_2
+     115: invokevirtual #425                // Method java/util/concurrent/atomic/AtomicInteger.incrementAndGet:()I
+     118: pop
+     119: aload         8
+     121: aload         8
+     123: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     128: iconst_1
+     129: isub
+     130: invokeinterface #428,  2          // InterfaceMethod java/util/List.get:(I)Ljava/lang/Object;
+     135: checkcast     #431                // class com/mk/stockadvisor/model/Candle
+     138: invokevirtual #433                // Method com/mk/stockadvisor/model/Candle.date:()Ljava/lang/String;
+     141: astore        9
+     143: aload_3
+     144: aload_1
+     145: aload         9
+     147: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     152: pop
+     153: aload         8
+     155: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     160: newarray       double
+     162: astore        10
+     164: iconst_0
+     165: istore        11
+     167: iload         11
+     169: aload         8
+     171: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     176: if_icmpge     205
+     179: aload         10
+     181: iload         11
+     183: aload         8
+     185: iload         11
+     187: invokeinterface #428,  2          // InterfaceMethod java/util/List.get:(I)Ljava/lang/Object;
+     192: checkcast     #431                // class com/mk/stockadvisor/model/Candle
+     195: invokevirtual #436                // Method com/mk/stockadvisor/model/Candle.close:()D
+     198: dastore
+     199: iinc          11, 1
+     202: goto          167
+     205: aload_0
+     206: getfield      #56                 // Field indicatorService:Lcom/mk/stockadvisor/service/IndicatorService;
+     209: aload         10
+     211: bipush        20
+     213: invokevirtual #440                // Method com/mk/stockadvisor/service/IndicatorService.sma:([DI)[D
+     216: astore        11
+     218: aload_0
+     219: getfield      #56                 // Field indicatorService:Lcom/mk/stockadvisor/service/IndicatorService;
+     222: aload         10
+     224: bipush        60
+     226: invokevirtual #440                // Method com/mk/stockadvisor/service/IndicatorService.sma:([DI)[D
+     229: astore        12
+     231: aload_0
+     232: getfield      #56                 // Field indicatorService:Lcom/mk/stockadvisor/service/IndicatorService;
+     235: aload         10
+     237: bipush        14
+     239: invokevirtual #446                // Method com/mk/stockadvisor/service/IndicatorService.rsi:([DI)[D
+     242: astore        13
+     244: new           #140                // class java/util/LinkedHashMap
+     247: dup
+     248: invokespecial #142                // Method java/util/LinkedHashMap."<init>":()V
+     251: astore        14
+     253: aconst_null
+     254: astore        15
+     256: getstatic     #143                // Field SCAN_MODES:Ljava/util/List;
+     259: invokeinterface #147,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     264: astore        16
+     266: aload         16
+     268: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     273: ifeq          477
+     276: aload         16
+     278: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     283: checkcast     #160                // class com/mk/stockadvisor/service/AnalysisService$FilterPreset
+     286: astore        17
+     288: aload_0
+     289: getfield      #52                 // Field analysisService:Lcom/mk/stockadvisor/service/AnalysisService;
+     292: aload_1
+     293: ldc_w         #388                // String
+     296: aload         8
+     298: aload         17
+     300: invokevirtual #449                // Method com/mk/stockadvisor/service/AnalysisService.analyze:(Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Lcom/mk/stockadvisor/model/StockAnalysis;
+     303: astore        18
+     305: aload         18
+     307: invokevirtual #455                // Method com/mk/stockadvisor/model/StockAnalysis.signals:()Ljava/util/List;
+     310: invokeinterface #115,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     315: ifeq          321
+     318: goto          266
+     321: aload         18
+     323: invokevirtual #455                // Method com/mk/stockadvisor/model/StockAnalysis.signals:()Ljava/util/List;
+     326: aload         18
+     328: invokevirtual #455                // Method com/mk/stockadvisor/model/StockAnalysis.signals:()Ljava/util/List;
+     331: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     336: iconst_1
+     337: isub
+     338: invokeinterface #428,  2          // InterfaceMethod java/util/List.get:(I)Ljava/lang/Object;
+     343: checkcast     #460                // class com/mk/stockadvisor/model/Signal
+     346: astore        19
+     348: ldc_w         #462                // String BUY
+     351: aload         19
+     353: invokevirtual #464                // Method com/mk/stockadvisor/model/Signal.type:()Ljava/lang/String;
+     356: invokevirtual #467                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     359: ifne          365
+     362: goto          266
+     365: aload         8
+     367: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+     372: iconst_1
+     373: isub
+     374: aload         19
+     376: invokevirtual #470                // Method com/mk/stockadvisor/model/Signal.index:()I
+     379: isub
+     380: istore        20
+     382: aload_0
+     383: getfield      #473                // Field recentBars:I
+     386: ifle          401
+     389: iload         20
+     391: aload_0
+     392: getfield      #473                // Field recentBars:I
+     395: if_icmple     401
+     398: goto          266
+     401: aload         10
+     403: aload         11
+     405: aload         12
+     407: aload         13
+     409: aload         19
+     411: invokevirtual #470                // Method com/mk/stockadvisor/model/Signal.index:()I
+     414: invokestatic  #476                // Method buyGrade:([D[D[D[DI)Ljava/lang/String;
+     417: astore        21
+     419: aload         15
+     421: ifnonnull     431
+     424: aload_0
+     425: aload_1
+     426: invokevirtual #480                // Method lookupName:(Ljava/lang/String;)Ljava/lang/String;
+     429: astore        15
+     431: aload         14
+     433: aload_0
+     434: aload         17
+     436: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     439: new           #483                // class com/mk/stockadvisor/service/ScanService$Hit
+     442: dup
+     443: aload_1
+     444: aload         15
+     446: aload         19
+     448: invokevirtual #485                // Method com/mk/stockadvisor/model/Signal.date:()Ljava/lang/String;
+     451: aload         19
+     453: invokevirtual #486                // Method com/mk/stockadvisor/model/Signal.price:()D
+     456: aload         19
+     458: invokevirtual #489                // Method com/mk/stockadvisor/model/Signal.reason:()Ljava/lang/String;
+     461: iload         20
+     463: aload         21
+     465: invokespecial #492                // Method com/mk/stockadvisor/service/ScanService$Hit."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;ILjava/lang/String;)V
+     468: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     473: pop
+     474: goto          266
+     477: aload         14
+     479: invokeinterface #495,  1          // InterfaceMethod java/util/Map.isEmpty:()Z
+     484: ifne          547
+     487: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     490: ldc_w         #496                // String [ɨ��] ������� {} {} {}�� {}
+     493: iconst_4
+     494: anewarray     #2                  // class java/lang/Object
+     497: dup
+     498: iconst_0
+     499: aload_1
+     500: aastore
+     501: dup
+     502: iconst_1
+     503: aload         15
+     505: aastore
+     506: dup
+     507: iconst_2
+     508: aload         14
+     510: invokeinterface #498,  1          // InterfaceMethod java/util/Map.keySet:()Ljava/util/Set;
+     515: aastore
+     516: dup
+     517: iconst_3
+     518: aload         14
+     520: invokeinterface #502,  1          // InterfaceMethod java/util/Map.values:()Ljava/util/Collection;
+     525: invokeinterface #506,  1          // InterfaceMethod java/util/Collection.iterator:()Ljava/util/Iterator;
+     530: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     535: checkcast     #483                // class com/mk/stockadvisor/service/ScanService$Hit
+     538: invokevirtual #509                // Method com/mk/stockadvisor/service/ScanService$Hit.date:()Ljava/lang/String;
+     541: aastore
+     542: invokeinterface #300,  3          // InterfaceMethod org/slf4j/Logger.info:(Ljava/lang/String;[Ljava/lang/Object;)V
+     547: aload         14
+     549: invokestatic  #510                // InterfaceMethod java/util/Map.copyOf:(Ljava/util/Map;)Ljava/util/Map;
+     552: astore        16
+     554: aload_0
+     555: getfield      #38                 // Field analysisCache:Ljava/util/Map;
+     558: aload_1
+     559: new           #410                // class com/mk/stockadvisor/service/ScanService$CachedAnalysis
+     562: dup
+     563: lload         5
+     565: aload         9
+     567: aload         16
+     569: invokespecial #514                // Method com/mk/stockadvisor/service/ScanService$CachedAnalysis."<init>":(JLjava/lang/String;Ljava/util/Map;)V
+     572: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     577: pop
+     578: aload         16
+     580: areturn
+     581: astore        4
+     583: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     586: ldc_w         #517                // String scan one failed, symbol={}, cause: {}
+     589: aload_1
+     590: aload         4
+     592: invokevirtual #401                // Method java/lang/Exception.getMessage:()Ljava/lang/String;
+     595: invokeinterface #519,  4          // InterfaceMethod org/slf4j/Logger.warn:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     600: invokestatic  #25                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+     603: areturn
+    Exception table:
+       from    to  target type
+           0    25   581   Class java/lang/Exception
+          26    89   581   Class java/lang/Exception
+          90   113   581   Class java/lang/Exception
+         114   580   581   Class java/lang/Exception
+
+  private java.lang.String lookupName(java.lang.String);
+    Code:
+       0: aload_0
+       1: getfield      #41                 // Field nameIndex:Ljava/util/Map;
+       4: aload_1
+       5: invokeinterface #238,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      10: checkcast     #184                // class java/lang/String
+      13: astore_2
+      14: aload_2
+      15: ifnull        27
+      18: aload_2
+      19: invokevirtual #522                // Method java/lang/String.isBlank:()Z
+      22: ifne          27
+      25: aload_2
+      26: areturn
+      27: aload_0
+      28: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+      31: aload_1
+      32: invokevirtual #525                // Method com/mk/stockadvisor/service/MarketDataService.getCachedName:(Ljava/lang/String;)Ljava/lang/String;
+      35: areturn
+
+  private int filterStale(java.util.Map<java.lang.String, java.util.List<com.mk.stockadvisor.service.ScanService$Hit>>, java.util.Map<java.lang.String, java.lang.String>);
+    Code:
+       0: aload_2
+       1: invokeinterface #495,  1          // InterfaceMethod java/util/Map.isEmpty:()Z
+       6: ifne          16
+       9: aload_0
+      10: getfield      #528                // Field maxStaleDays:I
+      13: ifgt          18
+      16: iconst_0
+      17: ireturn
+      18: aload_2
+      19: invokeinterface #502,  1          // InterfaceMethod java/util/Map.values:()Ljava/util/Collection;
+      24: invokeinterface #531,  1          // InterfaceMethod java/util/Collection.stream:()Ljava/util/stream/Stream;
+      29: invokedynamic #535,  0            // InvokeDynamic #5:compare:()Ljava/util/Comparator;
+      34: invokeinterface #538,  2          // InterfaceMethod java/util/stream/Stream.max:(Ljava/util/Comparator;)Ljava/util/Optional;
+      39: aconst_null
+      40: invokevirtual #543                // Method java/util/Optional.orElse:(Ljava/lang/Object;)Ljava/lang/Object;
+      43: checkcast     #184                // class java/lang/String
+      46: astore_3
+      47: aload_3
+      48: ifnonnull     53
+      51: iconst_0
+      52: ireturn
+      53: aconst_null
+      54: astore        4
+      56: aload_2
+      57: invokeinterface #548,  1          // InterfaceMethod java/util/Map.entrySet:()Ljava/util/Set;
+      62: invokeinterface #551,  1          // InterfaceMethod java/util/Set.iterator:()Ljava/util/Iterator;
+      67: astore        5
+      69: aload         5
+      71: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      76: ifeq          164
+      79: aload         5
+      81: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      86: checkcast     #554                // class java/util/Map$Entry
+      89: astore        6
+      91: aload_3
+      92: aload         6
+      94: invokeinterface #556,  1          // InterfaceMethod java/util/Map$Entry.getValue:()Ljava/lang/Object;
+      99: invokevirtual #467                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     102: ifeq          161
+     105: aload_0
+     106: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+     109: aload         6
+     111: invokeinterface #559,  1          // InterfaceMethod java/util/Map$Entry.getKey:()Ljava/lang/Object;
+     116: checkcast     #184                // class java/lang/String
+     119: invokevirtual #421                // Method com/mk/stockadvisor/service/MarketDataService.readCacheOnly:(Ljava/lang/String;)Ljava/util/List;
+     122: astore        7
+     124: aload         7
+     126: invokeinterface #115,  1          // InterfaceMethod java/util/List.isEmpty:()Z
+     131: ifne          161
+     134: aload         7
+     136: invokeinterface #562,  1          // InterfaceMethod java/util/List.stream:()Ljava/util/stream/Stream;
+     141: invokedynamic #563,  0            // InvokeDynamic #6:apply:()Ljava/util/function/Function;
+     146: invokeinterface #564,  2          // InterfaceMethod java/util/stream/Stream.map:(Ljava/util/function/Function;)Ljava/util/stream/Stream;
+     151: invokeinterface #568,  1          // InterfaceMethod java/util/stream/Stream.toList:()Ljava/util/List;
+     156: astore        4
+     158: goto          164
+     161: goto          69
+     164: new           #571                // class java/util/HashSet
+     167: dup
+     168: invokespecial #573                // Method java/util/HashSet."<init>":()V
+     171: astore        5
+     173: aload         4
+     175: ifnull        260
+     178: aload_2
+     179: invokeinterface #548,  1          // InterfaceMethod java/util/Map.entrySet:()Ljava/util/Set;
+     184: invokeinterface #551,  1          // InterfaceMethod java/util/Set.iterator:()Ljava/util/Iterator;
+     189: astore        6
+     191: aload         6
+     193: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     198: ifeq          257
+     201: aload         6
+     203: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     208: checkcast     #554                // class java/util/Map$Entry
+     211: astore        7
+     213: aload_0
+     214: aload         4
+     216: aload         7
+     218: invokeinterface #556,  1          // InterfaceMethod java/util/Map$Entry.getValue:()Ljava/lang/Object;
+     223: checkcast     #184                // class java/lang/String
+     226: invokevirtual #574                // Method tradingLag:(Ljava/util/List;Ljava/lang/String;)I
+     229: aload_0
+     230: getfield      #528                // Field maxStaleDays:I
+     233: if_icmple     254
+     236: aload         5
+     238: aload         7
+     240: invokeinterface #559,  1          // InterfaceMethod java/util/Map$Entry.getKey:()Ljava/lang/Object;
+     245: checkcast     #184                // class java/lang/String
+     248: invokeinterface #578,  2          // InterfaceMethod java/util/Set.add:(Ljava/lang/Object;)Z
+     253: pop
+     254: goto          191
+     257: goto          363
+     260: invokestatic  #579                // Method java/time/LocalDate.now:()Ljava/time/LocalDate;
+     263: aload_0
+     264: getfield      #528                // Field maxStaleDays:I
+     267: i2d
+     268: ldc2_w        #584                // double 1.4d
+     271: dmul
+     272: invokestatic  #586                // Method java/lang/Math.ceil:(D)D
+     275: d2l
+     276: invokevirtual #590                // Method java/time/LocalDate.minusDays:(J)Ljava/time/LocalDate;
+     279: astore        6
+     281: aload_2
+     282: invokeinterface #548,  1          // InterfaceMethod java/util/Map.entrySet:()Ljava/util/Set;
+     287: invokeinterface #551,  1          // InterfaceMethod java/util/Set.iterator:()Ljava/util/Iterator;
+     292: astore        7
+     294: aload         7
+     296: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     301: ifeq          363
+     304: aload         7
+     306: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     311: checkcast     #554                // class java/util/Map$Entry
+     314: astore        8
+     316: aload         8
+     318: invokeinterface #556,  1          // InterfaceMethod java/util/Map$Entry.getValue:()Ljava/lang/Object;
+     323: checkcast     #594                // class java/lang/CharSequence
+     326: invokestatic  #596                // Method java/time/LocalDate.parse:(Ljava/lang/CharSequence;)Ljava/time/LocalDate;
+     329: aload         6
+     331: invokevirtual #600                // Method java/time/LocalDate.isBefore:(Ljava/time/chrono/ChronoLocalDate;)Z
+     334: ifeq          355
+     337: aload         5
+     339: aload         8
+     341: invokeinterface #559,  1          // InterfaceMethod java/util/Map$Entry.getKey:()Ljava/lang/Object;
+     346: checkcast     #184                // class java/lang/String
+     349: invokeinterface #578,  2          // InterfaceMethod java/util/Set.add:(Ljava/lang/Object;)Z
+     354: pop
+     355: goto          360
+     358: astore        9
+     360: goto          294
+     363: aload         5
+     365: invokeinterface #604,  1          // InterfaceMethod java/util/Set.isEmpty:()Z
+     370: ifeq          375
+     373: iconst_0
+     374: ireturn
+     375: aload_1
+     376: aload         5
+     378: invokedynamic #605,  0            // InvokeDynamic #7:accept:(Ljava/util/Set;)Ljava/util/function/BiConsumer;
+     383: invokeinterface #208,  2          // InterfaceMethod java/util/Map.forEach:(Ljava/util/function/BiConsumer;)V
+     388: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     391: ldc_w         #608                // String [ɨ��] �޳�ͣ��/���� {} ֻ������K�����ȫ�г�����{}�������գ���׼��{}����{}
+     394: iconst_4
+     395: anewarray     #2                  // class java/lang/Object
+     398: dup
+     399: iconst_0
+     400: aload         5
+     402: invokeinterface #610,  1          // InterfaceMethod java/util/Set.size:()I
+     407: invokestatic  #287                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     410: aastore
+     411: dup
+     412: iconst_1
+     413: aload_0
+     414: getfield      #528                // Field maxStaleDays:I
+     417: invokestatic  #287                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     420: aastore
+     421: dup
+     422: iconst_2
+     423: aload_3
+     424: aastore
+     425: dup
+     426: iconst_3
+     427: aload         5
+     429: invokeinterface #611,  1          // InterfaceMethod java/util/Set.stream:()Ljava/util/stream/Stream;
+     434: invokeinterface #612,  1          // InterfaceMethod java/util/stream/Stream.sorted:()Ljava/util/stream/Stream;
+     439: ldc2_w        #615                // long 10l
+     442: invokeinterface #617,  3          // InterfaceMethod java/util/stream/Stream.limit:(J)Ljava/util/stream/Stream;
+     447: invokeinterface #568,  1          // InterfaceMethod java/util/stream/Stream.toList:()Ljava/util/List;
+     452: aastore
+     453: invokeinterface #300,  3          // InterfaceMethod org/slf4j/Logger.info:(Ljava/lang/String;[Ljava/lang/Object;)V
+     458: aload         5
+     460: invokeinterface #610,  1          // InterfaceMethod java/util/Set.size:()I
+     465: ireturn
+    Exception table:
+       from    to  target type
+         316   355   358   Class java/lang/Exception
+
+  private int tradingLag(java.util.List<java.lang.String>, java.lang.String);
+    Code:
+       0: aload_1
+       1: aload_2
+       2: invokestatic  #621                // Method java/util/Collections.binarySearch:(Ljava/util/List;Ljava/lang/Object;)I
+       5: istore_3
+       6: iload_3
+       7: iflt          21
+      10: aload_1
+      11: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+      16: iconst_1
+      17: isub
+      18: iload_3
+      19: isub
+      20: ireturn
+      21: iload_3
+      22: iconst_1
+      23: iadd
+      24: ineg
+      25: istore        4
+      27: aload_1
+      28: invokeinterface #179,  1          // InterfaceMethod java/util/List.size:()I
+      33: iload         4
+      35: isub
+      36: ireturn
+
+  public java.util.Map<java.lang.String, com.mk.stockadvisor.service.ScanService$ScanResult> getResults();
+    Code:
+       0: aload_0
+       1: getfield      #31                 // Field lastResults:Ljava/util/Map;
+       4: invokeinterface #495,  1          // InterfaceMethod java/util/Map.isEmpty:()Z
+       9: ifne          17
+      12: aload_0
+      13: getfield      #31                 // Field lastResults:Ljava/util/Map;
+      16: areturn
+      17: aload_0
+      18: invokevirtual #627                // Method resultFile:()Ljava/nio/file/Path;
+      21: astore_1
+      22: aload_1
+      23: iconst_0
+      24: anewarray     #338                // class java/nio/file/LinkOption
+      27: invokestatic  #340                // Method java/nio/file/Files.exists:(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Z
+      30: ifeq          178
+      33: aload_0
+      34: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+      37: aload_1
+      38: getstatic     #355                // Field java/nio/charset/StandardCharsets.UTF_8:Ljava/nio/charset/Charset;
+      41: invokestatic  #361                // Method java/nio/file/Files.readString:(Ljava/nio/file/Path;Ljava/nio/charset/Charset;)Ljava/lang/String;
+      44: invokevirtual #365                // Method com/fasterxml/jackson/databind/ObjectMapper.readTree:(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;
+      47: astore_2
+      48: new           #140                // class java/util/LinkedHashMap
+      51: dup
+      52: invokespecial #142                // Method java/util/LinkedHashMap."<init>":()V
+      55: astore_3
+      56: aload_2
+      57: ldc_w         #630                // String hits
+      60: invokevirtual #377                // Method com/fasterxml/jackson/databind/JsonNode.has:(Ljava/lang/String;)Z
+      63: ifeq          93
+      66: aload_3
+      67: ldc_w         #631                // String loose
+      70: aload_0
+      71: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+      74: aload_2
+      75: ldc_w         #263                // class com/mk/stockadvisor/service/ScanService$ScanResult
+      78: invokevirtual #633                // Method com/fasterxml/jackson/databind/ObjectMapper.treeToValue:(Lcom/fasterxml/jackson/core/TreeNode;Ljava/lang/Class;)Ljava/lang/Object;
+      81: checkcast     #263                // class com/mk/stockadvisor/service/ScanService$ScanResult
+      84: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      89: pop
+      90: goto          176
+      93: getstatic     #143                // Field SCAN_MODES:Ljava/util/List;
+      96: invokeinterface #147,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     101: astore        4
+     103: aload         4
+     105: invokeinterface #151,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     110: ifeq          176
+     113: aload         4
+     115: invokeinterface #156,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     120: checkcast     #160                // class com/mk/stockadvisor/service/AnalysisService$FilterPreset
+     123: astore        5
+     125: aload_2
+     126: aload_0
+     127: aload         5
+     129: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     132: invokevirtual #381                // Method com/fasterxml/jackson/databind/JsonNode.path:(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;
+     135: astore        6
+     137: aload         6
+     139: invokevirtual #372                // Method com/fasterxml/jackson/databind/JsonNode.isObject:()Z
+     142: ifeq          173
+     145: aload_3
+     146: aload_0
+     147: aload         5
+     149: invokevirtual #162                // Method modeKey:(Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;)Ljava/lang/String;
+     152: aload_0
+     153: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+     156: aload         6
+     158: ldc_w         #263                // class com/mk/stockadvisor/service/ScanService$ScanResult
+     161: invokevirtual #633                // Method com/fasterxml/jackson/databind/ObjectMapper.treeToValue:(Lcom/fasterxml/jackson/core/TreeNode;Ljava/lang/Class;)Ljava/lang/Object;
+     164: checkcast     #263                // class com/mk/stockadvisor/service/ScanService$ScanResult
+     167: invokeinterface #169,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     172: pop
+     173: goto          103
+     176: aload_3
+     177: areturn
+     178: goto          197
+     181: astore_1
+     182: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+     185: ldc_w         #637                // String load scan result failed, cause: {}
+     188: aload_1
+     189: invokevirtual #401                // Method java/lang/Exception.getMessage:()Ljava/lang/String;
+     192: invokeinterface #404,  3          // InterfaceMethod org/slf4j/Logger.warn:(Ljava/lang/String;Ljava/lang/Object;)V
+     197: invokestatic  #25                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+     200: areturn
+    Exception table:
+       from    to  target type
+          17   177   181   Class java/lang/Exception
+
+  private java.nio.file.Path resultFile();
+    Code:
+       0: aload_0
+       1: getfield      #48                 // Field marketDataService:Lcom/mk/stockadvisor/service/MarketDataService;
+       4: invokevirtual #326                // Method com/mk/stockadvisor/service/MarketDataService.dataDir:()Ljava/nio/file/Path;
+       7: ldc_w         #639                // String scan-result.json
+      10: invokeinterface #332,  2          // InterfaceMethod java/nio/file/Path.resolve:(Ljava/lang/String;)Ljava/nio/file/Path;
+      15: areturn
+
+  private void saveResult(java.util.Map<java.lang.String, com.mk.stockadvisor.service.ScanService$ScanResult>);
+    Code:
+       0: aload_0
+       1: invokevirtual #627                // Method resultFile:()Ljava/nio/file/Path;
+       4: astore_2
+       5: aload_2
+       6: invokeinterface #641,  1          // InterfaceMethod java/nio/file/Path.getParent:()Ljava/nio/file/Path;
+      11: iconst_0
+      12: anewarray     #644                // class java/nio/file/attribute/FileAttribute
+      15: invokestatic  #646                // Method java/nio/file/Files.createDirectories:(Ljava/nio/file/Path;[Ljava/nio/file/attribute/FileAttribute;)Ljava/nio/file/Path;
+      18: pop
+      19: aload_0
+      20: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+      23: invokevirtual #650                // Method com/fasterxml/jackson/databind/ObjectMapper.createObjectNode:()Lcom/fasterxml/jackson/databind/node/ObjectNode;
+      26: astore_3
+      27: aload_1
+      28: aload_0
+      29: aload_3
+      30: invokedynamic #654,  0            // InvokeDynamic #8:accept:(Lcom/mk/stockadvisor/service/ScanService;Lcom/fasterxml/jackson/databind/node/ObjectNode;)Ljava/util/function/BiConsumer;
+      35: invokeinterface #208,  2          // InterfaceMethod java/util/Map.forEach:(Ljava/util/function/BiConsumer;)V
+      40: aload_2
+      41: aload_0
+      42: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+      45: invokevirtual #657                // Method com/fasterxml/jackson/databind/ObjectMapper.writerWithDefaultPrettyPrinter:()Lcom/fasterxml/jackson/databind/ObjectWriter;
+      48: aload_3
+      49: invokevirtual #661                // Method com/fasterxml/jackson/databind/ObjectWriter.writeValueAsString:(Ljava/lang/Object;)Ljava/lang/String;
+      52: getstatic     #355                // Field java/nio/charset/StandardCharsets.UTF_8:Ljava/nio/charset/Charset;
+      55: iconst_0
+      56: anewarray     #667                // class java/nio/file/OpenOption
+      59: invokestatic  #669                // Method java/nio/file/Files.writeString:(Ljava/nio/file/Path;Ljava/lang/CharSequence;Ljava/nio/charset/Charset;[Ljava/nio/file/OpenOption;)Ljava/nio/file/Path;
+      62: pop
+      63: goto          82
+      66: astore_2
+      67: getstatic     #85                 // Field log:Lorg/slf4j/Logger;
+      70: ldc_w         #673                // String save scan result failed, cause: {}
+      73: aload_2
+      74: invokevirtual #401                // Method java/lang/Exception.getMessage:()Ljava/lang/String;
+      77: invokeinterface #404,  3          // InterfaceMethod org/slf4j/Logger.warn:(Ljava/lang/String;Ljava/lang/Object;)V
+      82: return
+    Exception table:
+       from    to  target type
+           0    63    66   Class java/lang/Exception
+
+  private void lambda$saveResult$4(com.fasterxml.jackson.databind.node.ObjectNode, java.lang.String, com.mk.stockadvisor.service.ScanService$ScanResult);
+    Code:
+       0: aload_1
+       1: aload_2
+       2: aload_0
+       3: getfield      #10                 // Field objectMapper:Lcom/fasterxml/jackson/databind/ObjectMapper;
+       6: aload_3
+       7: invokevirtual #675                // Method com/fasterxml/jackson/databind/ObjectMapper.valueToTree:(Ljava/lang/Object;)Lcom/fasterxml/jackson/databind/JsonNode;
+      10: invokevirtual #679                // Method com/fasterxml/jackson/databind/node/ObjectNode.set:(Ljava/lang/String;Lcom/fasterxml/jackson/databind/JsonNode;)Lcom/fasterxml/jackson/databind/JsonNode;
+      13: pop
+      14: return
+
+  private static void lambda$filterStale$3(java.util.Set, java.lang.String, java.util.List);
+    Code:
+       0: aload_2
+       1: aload_0
+       2: invokedynamic #684,  0            // InvokeDynamic #9:test:(Ljava/util/Set;)Ljava/util/function/Predicate;
+       7: invokeinterface #688,  2          // InterfaceMethod java/util/List.removeIf:(Ljava/util/function/Predicate;)Z
+      12: pop
+      13: return
+
+  private static boolean lambda$filterStale$2(java.util.Set, com.mk.stockadvisor.service.ScanService$Hit);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: getfield      #692                // Field com/mk/stockadvisor/service/ScanService$Hit.symbol:Ljava/lang/String;
+       5: invokeinterface #695,  2          // InterfaceMethod java/util/Set.contains:(Ljava/lang/Object;)Z
+      10: ireturn
+
+  private static void lambda$doScan$1(java.util.Map, java.lang.String, com.mk.stockadvisor.service.ScanService$Hit);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokeinterface #238,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+       7: checkcast     #116                // class java/util/List
+      10: aload_2
+      11: invokeinterface #196,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+      16: pop
+      17: return
+
+  private java.util.Map lambda$doScan$0(java.lang.String, java.util.concurrent.atomic.AtomicInteger, java.util.Map) throws java.lang.Exception;
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_2
+       3: aload_3
+       4: invokevirtual #698                // Method scanOne:(Ljava/lang/String;Ljava/util/concurrent/atomic/AtomicInteger;Ljava/util/Map;)Ljava/util/Map;
+       7: areturn
+
+  static {};
+    Code:
+       0: ldc           #11                 // class com/mk/stockadvisor/service/ScanService
+       2: invokestatic  #702                // Method org/slf4j/LoggerFactory.getLogger:(Ljava/lang/Class;)Lorg/slf4j/Logger;
+       5: putstatic     #85                 // Field log:Lorg/slf4j/Logger;
+       8: ldc_w         #708                // String yyyy-MM-dd HH:mm:ss
+      11: invokestatic  #710                // Method java/time/format/DateTimeFormatter.ofPattern:(Ljava/lang/String;)Ljava/time/format/DateTimeFormatter;
+      14: putstatic     #227                // Field TS:Ljava/time/format/DateTimeFormatter;
+      17: getstatic     #716                // Field com/mk/stockadvisor/service/AnalysisService$FilterPreset.STANDARD:Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;
+      20: getstatic     #720                // Field com/mk/stockadvisor/service/AnalysisService$FilterPreset.LOOSE:Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;
+      23: getstatic     #723                // Field com/mk/stockadvisor/service/AnalysisService$FilterPreset.OFF:Lcom/mk/stockadvisor/service/AnalysisService$FilterPreset;
+      26: invokestatic  #726                // InterfaceMethod java/util/List.of:(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;
+      29: putstatic     #143                // Field SCAN_MODES:Ljava/util/List;
+      32: return
+}

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>信号质量统计 - Stock Advisor</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #141518; color: #d0d3d8; font-family: "Microsoft YaHei", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 16px 24px 8px; }
+  header h1 { font-size: 18px; color: #e8eaed; }
+  header a { font-size: 13px; color: #5db3ff; text-decoration: none; margin-left: auto; }
+  header a:hover { text-decoration: underline; }
+  #search { padding: 4px 24px 8px; display: flex; align-items: center; gap: 10px; position: relative; }
+  #historyBox { position: absolute; top: 42px; left: 0; background: #1e2024;
+                border: 1px solid #33363c; border-radius: 8px; min-width: 260px;
+                z-index: 20; display: none; padding: 4px 0; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  .hTitle { font-size: 11px; color: #6a6f78; padding: 4px 14px 6px; }
+  .hItem { padding: 7px 14px; font-size: 13px; cursor: pointer; display: flex; gap: 12px;
+           align-items: baseline; }
+  .hItem:hover { background: #2a2d33; }
+  .hItem .hCode { color: #5db3ff; }
+  .hItem .hName { color: #8a8f98; font-size: 12px; }
+  #code { padding: 8px 12px; background: #1e2024; color: #d0d3d8; border: 1px solid #33363c;
+          border-radius: 6px; font-size: 14px; width: 220px; }
+  #btn { padding: 8px 22px; background: #2f6fed; color: #fff; border: none; border-radius: 6px;
+         font-size: 14px; cursor: pointer; }
+  #btn:hover { background: #3d7ff5; }
+  #btn:disabled { background: #33363c; cursor: not-allowed; }
+  #status { font-size: 13px; color: #8a8f98; line-height: 34px; }
+  #quickPicks { padding: 0 24px 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .qp-label { font-size: 12px; color: #8a8f98; }
+  .chip { padding: 3px 12px; background: #1e2024; color: #d0d3d8; border: 1px solid #33363c;
+          border-radius: 14px; font-size: 12px; cursor: pointer; }
+  .chip:hover { background: #2a2d33; border-color: #4a90d9; color: #e8eaed; }
+  .segFilter { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .segFilter .segLabel { font-size: 12px; color: #8a8f98; }
+  .segFilter input { width: 90px; padding: 3px 8px; background: #1e2024; color: #e8eaed;
+                     border: 1px solid #33363c; border-radius: 5px; font-size: 12px; outline: none; }
+  .segFilter input:focus { border-color: #4a90d9; }
+  .seg { padding: 3px 14px; background: #1e2024; color: #d0d3d8; border: 1px solid #33363c;
+         border-radius: 14px; font-size: 12px; cursor: pointer; }
+  .seg:hover { background: #2a2d33; border-color: #4a90d9; color: #e8eaed; }
+  .seg.active { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+  #panel { margin: 6px 24px 12px; display: none; }
+  .meta { font-size: 13px; color: #8a8f98; margin-bottom: 12px; }
+  .meta b { color: #d0d3d8; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .card { background: #1e2024; border: 1px solid #33363c; border-radius: 8px;
+          padding: 10px 16px; min-width: 150px; }
+  .card .label { font-size: 12px; color: #8a8f98; margin-bottom: 4px; }
+  .card .value { font-size: 22px; font-weight: 600; color: #e8eaed; }
+  .card .sub { font-size: 11px; color: #8a8f98; margin-top: 2px; }
+  .up { color: #ef232a; }
+  .down { color: #14b143; }
+  .section { margin: 16px 24px; }
+  .section h3 { font-size: 14px; color: #a0a4ad; margin-bottom: 4px; }
+  .section .desc { font-size: 12px; color: #8a8f98; margin-bottom: 8px; }
+  .chart { width: 100%; height: 300px; }
+  .chart.small { height: 260px; }
+  .chartRow { display: flex; gap: 16px; flex-wrap: wrap; }
+  .chartBox { flex: 1; min-width: 320px; background: #1e2024; border: 1px solid #33363c;
+              border-radius: 8px; padding: 10px; }
+  .chartBox h4 { font-size: 13px; color: #a0a4ad; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+  th { text-align: left; color: #8a8f98; font-weight: normal; padding: 6px 10px;
+       border-bottom: 1px solid #33363c; }
+  td { padding: 6px 10px; border-bottom: 1px solid #232529; }
+  .detailWrap { max-height: 420px; overflow-y: auto; }
+  details { background: #1e2024; border: 1px solid #33363c; border-radius: 8px; padding: 10px 14px; }
+  details summary { font-size: 13px; color: #a0a4ad; cursor: pointer; }
+  .nullv { color: #555a63; }
+  footer { margin: 24px; font-size: 12px; color: #6a6f78; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>信号质量统计</h1>
+  <a href="/index.html">← 返回主分析页</a>
+</header>
+
+<div id="search">
+  <input id="code" placeholder="输入6位代码，如 510300" maxlength="6" autocomplete="off"
+         onkeydown="if(event.key==='Enter')load()"
+         onfocus="showHistory()" onblur="setTimeout(hideHistory, 200)">
+  <div id="historyBox"></div>
+  <button id="btn" onclick="load()">统计</button>
+  <span id="status"></span>
+</div>
+
+<div id="quickPicks">
+  <span class="qp-label">常用：</span>
+  <button class="chip" onclick="quickPick('510300')">510300 沪深300</button>
+  <button class="chip" onclick="quickPick('510050')">510050 上证50</button>
+  <button class="chip" onclick="quickPick('510500')">510500 中证500</button>
+  <button class="chip" onclick="quickPick('510880')">510880 红利</button>
+  <button class="chip" onclick="quickPick('512890')">512890 红利低波</button>
+  <button class="chip" onclick="quickPick('518880')">518880 黄金</button>
+  <button class="chip" onclick="quickPick('511010')">511010 国债</button>
+  <button class="chip" onclick="quickPick('513100')">513100 纳指</button>
+  <div class="segFilter">
+    <span class="segLabel">首笔金额</span>
+    <input id="amount" type="number" value="10000" min="100" step="1000" onchange="reloadIfReady()">
+    <span class="segLabel">止损%</span>
+    <input id="stop" type="number" value="8" min="0" max="50" step="0.5" onchange="reloadIfReady()">
+    <span class="segLabel">信号过滤</span>
+    <button class="seg" id="segOff" onclick="setFilter('off')">关闭</button>
+    <button class="seg" id="segLoose" onclick="setFilter('loose')">宽松</button>
+    <button class="seg active" id="segStandard" onclick="setFilter('standard')">标准</button>
+  </div>
+</div>
+
+<div id="panel">
+  <div class="meta" id="meta"></div>
+
+  <!-- 核心结论 -->
+  <div class="cards">
+    <div class="card"><div class="label">跟着信号做，5年赚</div><div class="value" id="cStrategy">-</div>
+      <div class="sub" id="cStrategySub">与主页模拟同口径</div></div>
+    <div class="card"><div class="label">一直持有不动，赚</div><div class="value" id="cHold">-</div>
+      <div class="sub" id="cHoldSub">买入持有基准</div></div>
+    <div class="card"><div class="label">跟单胜负</div><div class="value" id="cTrips">-</div>
+      <div class="sub" id="cTripsSub">盈利回合 / 亏损回合</div></div>
+    <div class="card"><div class="label">买点20日胜率</div><div class="value" id="cBuyWin">-</div>
+      <div class="sub" id="cBuyWinSub">买入后20日上涨占比</div></div>
+    <div class="card"><div class="label">卖点20日正确率</div><div class="value" id="cSellWin">-</div>
+      <div class="sub" id="cSellWinSub">卖出后20日下跌占比</div></div>
+  </div>
+
+  <div class="section">
+    <h3>① 跟单 vs 持有 — 累计收益率</h3>
+    <div class="desc">两条曲线都从<b>第一个信号日</b>起起步。蓝线=每个买卖信号都跟（次日开盘±0.1%滑点、佣金万2.5、等份额交易=首笔金额定份额后每笔同份额、止损按页首设置——与主页模拟完全同口径），灰线=当天收盘买入后一直不动。蓝线在灰线上方=择时创造了价值。</div>
+    <div class="chartBox"><div id="equityChart" class="chart"></div></div>
+  </div>
+
+  <div class="section">
+    <h3>② 每笔跟单的盈亏</h3>
+    <div class="desc">每一笔完整买卖（买入信号→下一个卖出信号或止损）一根柱，红=赚、绿=亏、橙=止损离场。柱高=该回合收益率（含费用滑点）。</div>
+    <div class="chartBox"><div id="tradeChart" class="chart small"></div></div>
+    <table>
+      <thead><tr><th>#</th><th>平仓方式</th><th>买入日</th><th>卖出日</th><th>持有天数</th><th>回合收益</th></tr></thead>
+      <tbody id="tradeBody"></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h3>③ 买入后20日收益分布</h3>
+    <div class="desc">所有买点之后20个交易日实际涨跌的分布。右偏（红柱多且高）=买点质量好；中间矮胖、两侧长尾=信号接近随机。</div>
+    <div class="chartRow">
+      <div class="chartBox"><h4>分布直方图</h4><div id="histChart" class="chart small"></div></div>
+      <div class="chartBox"><h4>最好/最差买点</h4><div id="extChart" class="chart small"></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>④ 什么状态下的买点更可信（20日胜率）</h3>
+    <div class="desc">按买点当天的市场状态分组，柱高=胜率，柱上标注样本数。样本少于5的组结论不可信。若某组胜率明显更高，这就是"条件优势"。</div>
+    <div class="chartRow">
+      <div class="chartBox"><h4>按 ADX 趋势强度</h4><div id="adxChart" class="chart small"></div></div>
+      <div class="chartBox"><h4>按价格与MA60位置</h4><div id="trendChart" class="chart small"></div></div>
+    </div>
+    <table class="gtable" style="max-width:720px">
+      <thead><tr><th>RSI分组</th><th>数量</th><th>20日胜率</th><th>平均20日</th><th>平均60日</th></tr></thead>
+      <tbody id="rsiBody"></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <details>
+      <summary>展开：全部信号明细（+5/+10/+20/+60日前视收益）</summary>
+      <div class="detailWrap" style="margin-top:8px">
+        <table>
+          <thead><tr><th>日期</th><th>类型</th><th>触发价</th><th>ADX</th><th>RSI</th><th>vs MA60</th>
+            <th>+5日</th><th>+10日</th><th>+20日</th><th>+60日</th></tr></thead>
+          <tbody id="sigBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</div>
+
+<footer>
+  口径说明 — 跟单收益与主分析页"从此买入"模拟<b>完全同口径</b>：信号次日开盘价±0.1%滑点撮合、佣金双边万2.5（单笔最低5元）、印花税卖出0.05%（ETF免）、涨跌停无法成交自动跳过、止损收盘触发次日开盘清仓（比例页首可设，0为关闭）、每笔买入金额页首可设（默认1万元）、未平仓按最新收盘估值；起点为第一个信号日，总收益率=总盈亏/持仓成本峰值。买入持有基准为同日收盘买入并一直持有。<br>
+  前视收益(+N日)=信号日收盘→N个交易日后收盘的真实涨跌，无未来函数，用于评估单信号质量。<br>
+  重要提醒 — 全部为<b>样本内</b>统计，历史优势不保证未来有效；警惕小样本分组与过拟合。数据来源：腾讯行情（前复权）。仅供研究，不构成投资建议。
+</footer>
+
+<script>
+let filterMode = 'standard';
+let stateStart = '';   // 主页带过来的起点买点日期
+
+// ---------------- 跨页面状态（URL参数优先，localStorage兜底）
+function readState() {
+  const u = new URLSearchParams(location.search);
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('saState') || '{}'); } catch (e) {}
+  return {
+    symbol: u.get('symbol') || s.symbol || '',
+    filter: u.get('filter') || s.filter || 'standard',
+    amount: u.get('amount') || s.amount || '10000',
+    stop: u.get('stop') !== null ? u.get('stop') : (s.stop !== undefined ? s.stop : '8'),
+    start: u.get('start') !== null ? u.get('start') : (s.start || '')
+  };
+}
+
+function saveState() {
+  const st = {
+    symbol: document.getElementById('code').value.trim(),
+    filter: filterMode,
+    amount: document.getElementById('amount').value,
+    stop: document.getElementById('stop').value,
+    start: stateStart
+  };
+  localStorage.setItem('saState', JSON.stringify(st));
+  const link = document.querySelector('header a');
+  if (link) link.href = '/index.html?' + new URLSearchParams(st).toString();
+}
+let charts = {};
+
+function quickPick(code) {
+  document.getElementById('code').value = code;
+  load();
+}
+
+function setFilter(mode) {
+  filterMode = mode;
+  ['off', 'loose', 'standard'].forEach(m => {
+    const el = document.getElementById('seg' + m[0].toUpperCase() + m.slice(1));
+    if (el) el.classList.toggle('active', m === mode);
+  });
+  saveState();
+  const code = document.getElementById('code').value.trim();
+  if (/^\d{6}$/.test(code)) load();
+}
+
+function reloadIfReady() {
+  const code = document.getElementById('code').value.trim();
+  if (/^\d{6}$/.test(code)) load();
+}
+
+function load() {
+  const code = document.getElementById('code').value.trim();
+  const status = document.getElementById('status');
+  if (!/^\d{6}$/.test(code)) { status.textContent = '请输入6位数字代码'; return; }
+  saveState();
+  const btn = document.getElementById('btn');
+  btn.disabled = true; status.textContent = '统计中...';
+  const amount = document.getElementById('amount').value || 10000;
+  const stop = document.getElementById('stop').value;
+  if (stop === '' || isNaN(parseFloat(stop))) { stop = 8; }
+  fetch('/api/stats/' + code + '?filter=' + filterMode +
+        '&amount=' + encodeURIComponent(amount) + '&stop=' + encodeURIComponent(stop) +
+        (stateStart ? '&start=' + encodeURIComponent(stateStart) : ''))
+    .then(r => r.json().then(j => ({ ok: r.ok, j })))
+    .then(({ ok, j }) => {
+      btn.disabled = false;
+      if (!ok) { status.textContent = j.error || '查询失败'; return; }
+      status.textContent = '';
+      render(j);
+    })
+    .catch(e => { btn.disabled = false; status.textContent = '请求异常: ' + e; });
+}
+
+// ---------------- 最近查询历史（localStorage持久化，应用重启不丢）
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('saHistory') || '[]'); } catch (e) { return []; }
+}
+
+function pushHistory(code, name) {
+  if (!/^\d{6}$/.test(code)) return;
+  let h = getHistory().filter(x => x.code !== code);
+  h.unshift({ code: code, name: name || '' });
+  h = h.slice(0, 10);
+  localStorage.setItem('saHistory', JSON.stringify(h));
+}
+
+function showHistory() {
+  const box = document.getElementById('historyBox');
+  const h = getHistory();
+  if (!h.length) return;
+  box.innerHTML = '<div class="hTitle">最近查询</div>' + h.map(x =>
+    '<div class="hItem" onmousedown="pickHistory(\'' + x.code + '\')">' +
+    '<span class="hCode">' + x.code + '</span><span class="hName">' + (x.name || '') + '</span></div>').join('');
+  box.style.display = 'block';
+}
+
+function hideHistory() {
+  document.getElementById('historyBox').style.display = 'none';
+}
+
+function pickHistory(code) {
+  hideHistory();
+  document.getElementById('code').value = code;
+  document.getElementById('code').blur();
+  load();
+}
+
+function pct(v) {
+  if (v === null || v === undefined) return '<span class="nullv">-</span>';
+  const cls = v > 0 ? 'up' : (v < 0 ? 'down' : '');
+  return '<span class="' + cls + '">' + (v > 0 ? '+' : '') + v + '%</span>';
+}
+
+function getChart(id) {
+  if (!charts[id]) {
+    charts[id] = echarts.init(document.getElementById(id));
+  }
+  return charts[id];
+}
+
+const AXIS = { axisLabel: { color: '#8a8f98' }, axisLine: { lineStyle: { color: '#33363c' } } };
+const SPLIT = { splitLine: { lineStyle: { color: '#232529' } } };
+const TIP = { trigger: 'axis', textStyle: { color: '#d0d3d8' },
+               backgroundColor: '#1e2024', borderColor: '#33363c' };
+
+function render(d) {
+  document.getElementById('panel').style.display = 'block';
+  pushHistory(d.symbol, d.name);
+  document.title = d.symbol + (d.name ? ' ' + d.name : '') + ' - 信号质量统计';
+  document.getElementById('meta').innerHTML =
+    '<b>' + d.symbol + (d.name ? ' ' + d.name : '') + '</b>（过滤档位：' + ({off:'关闭',loose:'宽松',standard:'标准'}[d.filterMode] || d.filterMode) + '）' +
+    ' · 样本区间 <b>' + d.firstDate + ' ~ ' + d.lastDate + '</b> · ' + d.bars + '根K线' +
+    (stateStart ? ' · 起点 <b>' + stateStart + '</b>（沿用主页选择）' : '');
+
+  // ---- 核心结论卡片
+  const sCls = d.strategyPct >= 0 ? 'up' : 'down';
+  document.getElementById('cStrategy').innerHTML =
+    '<span class="' + sCls + '">' + (d.strategyPct > 0 ? '+' : '') + d.strategyPct + '%</span>';
+  const amt = Number(document.getElementById('amount').value || 10000).toLocaleString();
+  const stp = document.getElementById('stop').value;
+  document.getElementById('cStrategySub').textContent = d.roundTrips + ' 次平仓 · 每笔' + amt + '元 · 止损' + stp + '%';
+  const hCls = d.buyHoldPct >= 0 ? 'up' : 'down';
+  document.getElementById('cHold').innerHTML =
+    '<span class="' + hCls + '">' + (d.buyHoldPct > 0 ? '+' : '') + d.buyHoldPct + '%</span>';
+  document.getElementById('cHoldSub').textContent =
+    '自首信号日(' + (d.signals.length ? d.signals[0].date : d.firstDate) + ')起持有' +
+    ' · 跟单' + (d.strategyPct >= d.buyHoldPct ? '跑赢 ' : '跑输 ') +
+    Math.abs(d.strategyPct - d.buyHoldPct).toFixed(2) + '%';
+  const trades = d.trades || [];
+  const winT = trades.filter(t => t.retPct > 0).length;
+  const loseT = trades.length - winT;
+  document.getElementById('cTrips').innerHTML =
+    trades.length ? '<span class="' + (winT >= loseT ? 'up' : 'down') + '">' + winT + ' 赢 / ' + loseT + ' 亏</span>' : '0';
+  document.getElementById('cTripsSub').textContent = '峰值占用 ' + d.maxCost.toLocaleString() +
+    ' 元 · 含费 ' + d.totalFee.toLocaleString() + ' 元';
+  document.getElementById('cBuyWin').textContent = d.buySummary.winRate20 + '%';
+  document.getElementById('cBuyWinSub').textContent = d.buySummary.count + ' 个买点';
+  document.getElementById('cSellWin').textContent = d.sellSummary.winRate20 + '%';
+  document.getElementById('cSellWinSub').textContent = d.sellSummary.count + ' 个卖点';
+
+  // ---- ① 净值对比（两条曲线都从起点日起步：主页选定日或首信号日）
+  let startDateUsed = d.signals.length ? d.signals[0].date : d.firstDate;
+  if (stateStart && d.dates.indexOf(stateStart) >= 0) startDateUsed = stateStart;
+  const startIdx = Math.max(0, d.dates.indexOf(startDateUsed));
+  const eq = d.equityCurve; // 后端已为百分比
+  const hold = d.closes.map((c, i) =>
+    i < startIdx ? 0 : Math.round((c / d.closes[startIdx] - 1) * 10000) / 100);
+  getChart('equityChart').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 56, right: 20, top: 30, bottom: 46 },
+    tooltip: Object.assign({}, TIP, { valueFormatter: v => (v > 0 ? '+' : '') + v + '%' }),
+    legend: { top: 4, textStyle: { color: '#8a8f98' } },
+    xAxis: Object.assign({ type: 'category', data: d.dates,
+      axisPointer: { type: 'shadow' } }, AXIS),
+    yAxis: Object.assign({ type: 'value', axisLabel: Object.assign({}, AXIS.axisLabel,
+      { formatter: '{value}%' }) }, SPLIT),
+    dataZoom: [ { type: 'inside' },
+      { type: 'slider', bottom: 6, height: 20, borderColor: '#33363c',
+        textStyle: { color: '#8a8f98' } } ],
+    series: [
+      { name: '跟随信号', type: 'line', data: eq, showSymbol: false,
+        lineStyle: { width: 2, color: '#5db3ff' }, itemStyle: { color: '#5db3ff' },
+        areaStyle: { color: 'rgba(93,179,255,0.08)' } },
+      { name: '一直持有', type: 'line', data: hold, showSymbol: false,
+        lineStyle: { width: 1.5, color: '#9aa4b2', type: 'solid' }, itemStyle: { color: '#9aa4b2' } }
+    ]
+  }, true);
+
+  // ---- ② 每笔回合柱状图 + 表
+  const tradeCats = trades.map((t, i) => '第' + (i + 1) + '笔 ' +
+    (t.type === 'STOP' ? '止损' : '卖出') + '\n' + t.buyDate.slice(2));
+  const tradeVals = trades.map(t => t.retPct);
+  getChart('tradeChart').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 56, right: 20, top: 30, bottom: 60 },
+    tooltip: Object.assign({}, TIP, { trigger: 'item',
+      formatter: p => p.name.replace('\n', ' ') + '<br>回合收益: ' + (p.value > 0 ? '+' : '') + p.value + '%' }),
+    xAxis: Object.assign({ type: 'category', data: tradeCats,
+      axisLabel: Object.assign({}, AXIS.axisLabel, { fontSize: 10, interval: 0,
+        formatter: v => v.split('\n')[0] }) }, AXIS),
+    yAxis: Object.assign({ type: 'value', axisLabel: Object.assign({}, AXIS.axisLabel,
+      { formatter: '{value}%' }) }, SPLIT),
+    series: [ { type: 'bar', data: tradeVals.map((v, i) => ({
+        value: v, itemStyle: { color: trades[i].type === 'STOP' ? '#f5a623'
+          : (v >= 0 ? '#ef232a' : '#14b143') } })),
+        label: { show: true, position: 'top', color: '#8a8f98', fontSize: 10,
+                 formatter: p => (p.value > 0 ? '+' : '') + p.value + '%' } } ]
+  }, true);
+  document.getElementById('tradeBody').innerHTML = trades.map((t, i) =>
+    '<tr><td>' + (i + 1) + '</td>' +
+    '<td>' + (t.type === 'STOP' ? '<span style="color:#f5a623">止损</span>' : '卖出') + '</td>' +
+    '<td>' + t.buyDate + '</td><td>' + t.sellDate + '</td>' +
+    '<td>' + t.holdingDays + '日</td><td>' + pct(t.retPct) + '</td></tr>').join('');
+
+  // ---- ③ 分布直方图 + 最好最差
+  const buys = d.signals.filter(s => s.type === 'BUY' && s.fwd20 !== null);
+  const bins = ['≤-10', '-10~-5', '-5~-2', '-2~0', '0~+2', '+2~+5', '+5~+10', '>+10'];
+  const counts = [0, 0, 0, 0, 0, 0, 0, 0];
+  buys.forEach(s => {
+    const v = s.fwd20;
+    const idx = v <= -10 ? 0 : v <= -5 ? 1 : v <= -2 ? 2 : v < 0 ? 3
+              : v < 2 ? 4 : v < 5 ? 5 : v <= 10 ? 6 : 7;
+    counts[idx]++;
+  });
+  getChart('histChart').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 46, right: 16, top: 30, bottom: 30 },
+    tooltip: { trigger: 'item', textStyle: { color: '#d0d3d8' },
+               backgroundColor: '#1e2024', borderColor: '#33363c',
+               formatter: p => p.name + '：' + p.value + ' 个买点' },
+    xAxis: Object.assign({ type: 'category', data: bins }, AXIS),
+    yAxis: Object.assign({ type: 'value', name: '买点数', nameTextStyle: { color: '#8a8f98' } },
+      AXIS, SPLIT),
+    series: [ { type: 'bar', barCategoryGap: '30%',
+      data: counts.map((c, i) => ({ value: c, itemStyle: { color: i <= 3 ? '#14b14355' : '#ef232a55',
+        borderColor: i <= 3 ? '#14b143' : '#ef232a' } })) } ]
+  }, true);
+  const sorted = buys.slice().sort((a, b) => b.fwd20 - a.fwd20);
+  const ext = sorted.slice(0, 3).concat(sorted.slice(-3));
+  getChart('extChart').setOption({
+    backgroundColor: 'transparent',
+    grid: { left: 90, right: 40, top: 10, bottom: 30 },
+    tooltip: { trigger: 'item', textStyle: { color: '#d0d3d8' },
+               backgroundColor: '#1e2024', borderColor: '#33363c',
+               formatter: p => p.name + '<br>+20日: ' + (p.value > 0 ? '+' : '') + p.value + '%' },
+    xAxis: Object.assign({ type: 'value', axisLabel: Object.assign({}, AXIS.axisLabel,
+      { formatter: '{value}%' }) }, SPLIT),
+    yAxis: Object.assign({ type: 'category',
+      data: ext.map(s => s.date).reverse() }, AXIS),
+    series: [ { type: 'bar', data: ext.map(s => s.fwd20).reverse().map(v => ({
+        value: v, itemStyle: { color: v >= 0 ? '#ef232a' : '#14b143' } })) } ]
+  }, true);
+
+  // ---- ④ 分组胜率柱状图
+  const groupOption = (rows) => ({
+    backgroundColor: 'transparent',
+    grid: { left: 46, right: 16, top: 30, bottom: 34 },
+    tooltip: { trigger: 'item', textStyle: { color: '#d0d3d8' },
+               backgroundColor: '#1e2024', borderColor: '#33363c',
+               formatter: p => p.name + '<br>胜率: ' + p.value + '%<br>样本: ' +
+                 (p.data ? p.data.count : '') + ' 个买点<br>平均20日: ' +
+                 (p.data ? (p.data.avg20 > 0 ? '+' : '') + p.data.avg20 + '%' : '') },
+    xAxis: Object.assign({ type: 'category',
+      data: rows.map(r => r.group + (r.count ? ' (n=' + r.count + ')' : ' (n=0)')) }, AXIS),
+    yAxis: Object.assign({ type: 'value', max: 100, min: 0,
+      axisLabel: Object.assign({}, AXIS.axisLabel, { formatter: '{value}%' }) }, SPLIT),
+    series: [ { type: 'bar', barCategoryGap: '35%',
+      data: rows.map(r => ({ value: r.winRate20, count: r.count, avg20: r.avgFwd20,
+        itemStyle: { color: r.winRate20 >= 50 ? '#2f6fed' : '#6a6f78' } })),
+      label: { show: true, position: 'top', color: '#8a8f98', fontSize: 10,
+               formatter: p => p.value + '%' },
+      markLine: { silent: true, symbol: 'none',
+        lineStyle: { type: 'dashed', color: '#555a63' },
+        label: { color: '#8a8f98', formatter: '50%' },
+        data: [{ yAxis: 50 }] } } ]
+  });
+  getChart('adxChart').setOption(groupOption(d.adxGroups), true);
+  getChart('trendChart').setOption(groupOption(d.trendGroups), true);
+  document.getElementById('rsiBody').innerHTML = d.rsiGroups.map(r =>
+    '<tr><td>' + r.group + '</td><td>' + r.count + '</td><td>' + r.winRate20 + '%</td>' +
+    '<td>' + pct(r.avgFwd20) + '</td><td>' + pct(r.avgFwd60) + '</td></tr>').join('');
+
+  // ---- 明细（折叠）
+  document.getElementById('sigBody').innerHTML = d.signals.slice().reverse().map(r =>
+    '<tr><td>' + r.date + '</td>' +
+    '<td class="' + (r.type === 'BUY' ? 'up' : 'down') + '">' + (r.type === 'BUY' ? '买入' : '卖出') + '</td>' +
+    '<td>' + r.price + '</td>' +
+    '<td>' + (r.adx === null ? '<span class="nullv">-</span>' : r.adx) + '</td>' +
+    '<td>' + (r.rsi === null ? '<span class="nullv">-</span>' : r.rsi) + '</td>' +
+    '<td>' + (r.aboveMa60 === null ? '<span class="nullv">-</span>'
+      : (r.aboveMa60 ? '<span class="up">上方</span>' : '<span class="down">下方</span>')) + '</td>' +
+    '<td>' + pct(r.fwd5) + '</td><td>' + pct(r.fwd10) + '</td>' +
+    '<td>' + pct(r.fwd20) + '</td><td>' + pct(r.fwd60) + '</td></tr>').join('');
+
+  window.addEventListener('resize', () => {
+    Object.values(charts).forEach(c => c.resize());
+  });
+}
+
+// ---------------- 初始化：恢复跨页面状态（URL参数优先，localStorage兜底）
+(function initFromState() {
+  const st = readState();
+  if (['off', 'loose', 'standard'].includes(st.filter)) filterMode = st.filter;
+  ['off', 'loose', 'standard'].forEach(m => {
+    const el = document.getElementById('seg' + m[0].toUpperCase() + m.slice(1));
+    if (el) el.classList.toggle('active', m === filterMode);
+  });
+  document.getElementById('code').value = st.symbol || '';
+  document.getElementById('amount').value = st.amount || '10000';
+  document.getElementById('stop').value = st.stop;
+  stateStart = st.start || '';
+  saveState();
+  if (/^\d{6}$/.test(st.symbol)) load();
+})();
+</script>
+</body>
+</html>

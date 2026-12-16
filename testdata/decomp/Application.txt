@@ -1,0 +1,48 @@
+﻿Compiled from "StockAdvisorApplication.java"
+public class com.mk.stockadvisor.StockAdvisorApplication {
+  public com.mk.stockadvisor.StockAdvisorApplication();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public static void main(java.lang.String[]);
+    Code:
+       0: ldc           #7                  // String app.log.dir
+       2: invokestatic  #9                  // Method resolveDataDir:()Ljava/lang/String;
+       5: invokestatic  #15                 // Method java/lang/System.setProperty:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+       8: pop
+       9: ldc           #10                 // class com/mk/stockadvisor/StockAdvisorApplication
+      11: aload_0
+      12: invokestatic  #21                 // Method org/springframework/boot/SpringApplication.run:(Ljava/lang/Class;[Ljava/lang/String;)Lorg/springframework/context/ConfigurableApplicationContext;
+      15: pop
+      16: return
+
+  private static java.lang.String resolveDataDir();
+    Code:
+       0: ldc           #10                 // class com/mk/stockadvisor/StockAdvisorApplication
+       2: invokevirtual #27                 // Method java/lang/Class.getProtectionDomain:()Ljava/security/ProtectionDomain;
+       5: invokevirtual #33                 // Method java/security/ProtectionDomain.getCodeSource:()Ljava/security/CodeSource;
+       8: invokevirtual #39                 // Method java/security/CodeSource.getLocation:()Ljava/net/URL;
+      11: invokevirtual #45                 // Method java/net/URL.toURI:()Ljava/net/URI;
+      14: invokestatic  #51                 // Method java/nio/file/Paths.get:(Ljava/net/URI;)Ljava/nio/file/Path;
+      17: astore_0
+      18: aload_0
+      19: invokeinterface #57,  1           // InterfaceMethod java/nio/file/Path.getParent:()Ljava/nio/file/Path;
+      24: invokeinterface #57,  1           // InterfaceMethod java/nio/file/Path.getParent:()Ljava/nio/file/Path;
+      29: astore_1
+      30: aload_1
+      31: ifnull        48
+      34: aload_1
+      35: ldc           #63                 // String data
+      37: invokeinterface #65,  2           // InterfaceMethod java/nio/file/Path.resolve:(Ljava/lang/String;)Ljava/nio/file/Path;
+      42: invokeinterface #69,  1           // InterfaceMethod java/nio/file/Path.toString:()Ljava/lang/String;
+      47: areturn
+      48: goto          52
+      51: astore_0
+      52: ldc           #63                 // String data
+      54: areturn
+    Exception table:
+       from    to  target type
+           0    47    51   Class java/lang/Exception
+}

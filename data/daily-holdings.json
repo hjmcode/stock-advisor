@@ -1,0 +1,99 @@
+[ {
+  "symbol" : "601228",
+  "name" : "广州港",
+  "model" : 1,
+  "buyDate" : "2026-12-01",
+  "buyPrice" : 3.13,
+  "partialDone" : false
+}, {
+  "symbol" : "511010",
+  "name" : "",
+  "model" : 1,
+  "buyDate" : "2026-12-02",
+  "buyPrice" : 141.602,
+  "partialDone" : false
+}, {
+  "symbol" : "600671",
+  "name" : "天目药业",
+  "model" : 2,
+  "buyDate" : "2026-12-02",
+  "buyPrice" : 13.39,
+  "partialDone" : false
+}, {
+  "symbol" : "300881",
+  "name" : "盛德鑫泰",
+  "model" : 2,
+  "buyDate" : "2026-12-07",
+  "buyPrice" : 21.07,
+  "partialDone" : false
+}, {
+  "symbol" : "000691",
+  "name" : "亚太实业",
+  "model" : 2,
+  "buyDate" : "2026-12-07",
+  "buyPrice" : 5.55,
+  "partialDone" : false
+}, {
+  "symbol" : "300661",
+  "name" : "圣邦股份",
+  "model" : 2,
+  "buyDate" : "2026-12-09",
+  "buyPrice" : 68.0,
+  "partialDone" : false
+}, {
+  "symbol" : "603809",
+  "name" : "豪能股份",
+  "model" : 1,
+  "buyDate" : "2026-12-10",
+  "buyPrice" : 8.1,
+  "partialDone" : false
+}, {
+  "symbol" : "002403",
+  "name" : "爱仕达",
+  "model" : 1,
+  "buyDate" : "2026-12-10",
+  "buyPrice" : 10.01,
+  "partialDone" : false
+}, {
+  "symbol" : "300071",
+  "name" : "福石控股",
+  "model" : 1,
+  "buyDate" : "2026-12-11",
+  "buyPrice" : 3.73,
+  "partialDone" : false
+}, {
+  "symbol" : "603135",
+  "name" : "中重科技",
+  "model" : 1,
+  "buyDate" : "2026-12-11",
+  "buyPrice" : 7.74,
+  "partialDone" : false
+}, {
+  "symbol" : "002249",
+  "name" : "大洋电机",
+  "model" : 1,
+  "buyDate" : "2026-12-14",
+  "buyPrice" : 6.46,
+  "partialDone" : false
+}, {
+  "symbol" : "002313",
+  "name" : "日海智能",
+  "model" : 1,
+  "buyDate" : "2026-12-14",
+  "buyPrice" : 7.74,
+  "partialDone" : false
+}, {
+  "symbol" : "001255",
+  "name" : "博菲电气",
+  "model" : 2,
+  "buyDate" : "2026-12-15",
+  "buyPrice" : 20.63,
+  "partialDone" : false
+}, {
+  "symbol" : "300747",
+  "name" : "锐科激光",
+  "model" : 1,
+  "buyDate" : "2026-12-16",
+  "buyPrice" : 34.71,
+  "partialDone" : false
+} ]
