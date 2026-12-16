@@ -9,6 +9,9 @@ __pycache__/
 *.log
 data/**/*.log
 
+# 行情缓存：已跟踪的用 skip-worktree 忽略本地变更；此规则防止新增文件被跟踪
+data/kline-cache/
+
 # IDE / 编辑器
 .idea/
 *.iml
