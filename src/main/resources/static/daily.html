@@ -100,6 +100,9 @@
   <label class="meta" for="entryDate">介入日期</label>
   <input type="date" class="dateInput" id="entryDate" onclick="try{this.showPicker()}catch(e){}">
   <button class="btn" id="batchBtn" onclick="batchTrack()">从该日介入 · 批量跟踪</button>
+  <span style="width:1px;height:22px;background:#33363c"></span>
+  <button class="btn gray" id="prewarmBtn" onclick="prewarmHistory()">预热历史推荐</button>
+  <span class="meta" id="prewarmMsg"></span>
   <span class="meta" id="meta">加载中...</span>
 </div>
 
@@ -112,7 +115,7 @@
 
 <div class="section">
   <div class="model-title">模型1 · 回踩金叉 <span class="badge m1">强势回调</span></div>
-  <div class="model-rule">条件：收盘价回踩MA20（±1%）+ MA10&gt;MA20 多头 + MACD金叉（DIF上穿DEA）　|　排序：综合因子Top2　|　卖出：涨15%卖一半(仅1手整笔清仓)，第20日清仓</div>
+  <div class="model-rule">条件：收盘价回踩MA20（±1%）+ MA10&gt;MA20 且 MA5&gt;MA20 多头 + MACD金叉（DIF上穿DEA）　|　排序：综合因子Top2　|　卖出：涨15%卖一半(仅1手整笔清仓)，第20日清仓</div>
   <div id="m1box" class="loading">加载中...</div>
 </div>
 
@@ -396,19 +399,28 @@ async function loadKline(symbol, buyDate, buyPrice, box){
     const r=await fetch('/api/stock/'+symbol+'?filter=off');
     const d=await r.json();
     if(!d||!d.dates||!d.dates.length){ box.innerHTML='<div class="klineLoading">无K线数据</div>'; return; }
-    const N=30, s=Math.max(0,d.dates.length-N);
+    // 保留全量K线，用 dataZoom 把视窗定位到买点前30交易日~买点后若干日，可拖动查看后续
     const v={
-      dates:d.dates.slice(s), kline:d.kline.slice(s), volume:d.volume.slice(s),
-      ma5:d.ma5.slice(s), ma10:d.ma10.slice(s), ma20:d.ma20.slice(s),
-      dif:d.dif.slice(s), dea:d.dea.slice(s), hist:d.hist.slice(s),
+      dates:d.dates, kline:d.kline, volume:d.volume,
+      ma5:d.ma5, ma10:d.ma10, ma20:d.ma20,
+      dif:d.dif, dea:d.dea, hist:d.hist,
       buyDate:buyDate, buyPrice:buyPrice
     };
     const bi=v.dates.indexOf(buyDate);
-    const note='买点 '+buyDate+' @'+Number(buyPrice).toFixed(2)+(bi<0?'（早于当前60日窗口，图上不显示）':'');
-    box.innerHTML='<div class="klineMeta">'+symbol+' 最近30日 · '+note+'</div>'
+    const total=v.dates.length;
+    // 默认视窗：买点前30日 ~ 买点后10日；不足则贴边
+    let zs, ze;
+    if(bi>=0){
+      zs=Math.max(0,bi-30);
+      ze=Math.min(total-1,bi+10);
+    }else{
+      zs=Math.max(0,total-30); ze=total-1;
+    }
+    const note='买点 '+buyDate+' @'+Number(buyPrice).toFixed(2)+(bi<0?'（无对应K线）':'（第'+(bi+1)+'根，共'+total+'根）');
+    box.innerHTML='<div class="klineMeta">'+symbol+' · '+note+' · 可拖动下方滑块查看前后走势</div>'
       +'<div class="klineChart" id="kc_'+symbol+'"></div>';
     const c=echarts.init(document.getElementById('kc_'+symbol));
-    c.setOption(buildKlineOption(v,symbol,bi));
+    c.setOption(buildKlineOption(v,symbol,bi,zs,ze));
     klineCharts[symbol]=c;
     klineLoaded[symbol]=true;
   }catch(e){
@@ -416,12 +428,16 @@ async function loadKline(symbol, buyDate, buyPrice, box){
   }
 }
 
-function buildKlineOption(v, symbol, bi){
+function buildKlineOption(v, symbol, bi, zs, ze){
   const line=(name,data,color)=>({name:name,type:'line',data:data,xAxisIndex:0,yAxisIndex:0,
     showSymbol:false,lineStyle:{width:1,color:color},itemStyle:{color:color}});
+  const zoom=[{type:'inside',xAxisIndex:[0,1,2],startValue:zs,endValue:ze},
+              {type:'slider',xAxisIndex:[0,1,2],startValue:zs,endValue:ze,bottom:6,height:18,
+               borderColor:'#33363c',fillerColor:'rgba(93,179,255,0.15)',handleStyle:{color:'#5db3ff'}}];
   return {
     backgroundColor:'transparent',
     animation:false,
+    dataZoom:zoom,
     legend:{top:4,textStyle:{color:'#8a8f98'},data:['MA5','MA10','MA20','成交量','MACD','DIF','DEA']},
     tooltip:{trigger:'axis',axisPointer:{type:'cross'},backgroundColor:'#1e2024',borderColor:'#33363c',
       textStyle:{color:'#d0d3d8'},
@@ -588,6 +604,27 @@ async function batchTrack(){
     await load();
   }catch(e){ toast('批量跟踪失败: '+e.message); }
   finally{ btn.disabled=false; btn.textContent=old; }
+}
+
+async function prewarmHistory(){
+  const btn=document.getElementById('prewarmBtn');
+  const msg=document.getElementById('prewarmMsg');
+  btn.disabled=true;
+  try{
+    const j=await (await fetch('/api/daily-recommend/prewarm',{method:'POST'})).json();
+    if(!j.started){ msg.textContent=j.message; btn.disabled=false; return; }
+    const timer=setInterval(async()=>{
+      try{
+        const s=await (await fetch('/api/daily-recommend/prewarm-status')).json();
+        msg.textContent=s.status||'预热中...';
+        if(!s.running){
+          clearInterval(timer); btn.disabled=false;
+          toast('历史推荐预热完成，可刷新页面查看全部日期');
+          initDates();
+        }
+      }catch(e){ clearInterval(timer); btn.disabled=false; }
+    },1500);
+  }catch(e){ msg.textContent='预热失败: '+e.message; btn.disabled=false; }
 }
 
 (async function(){

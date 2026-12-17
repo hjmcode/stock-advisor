@@ -80,6 +80,21 @@ public class StockController {
                 "message", started ? "已开始计算今日推荐" : "计算进行中，请稍候"));
     }
 
+    /** 历史推荐全量预热（异步）：21~26全部交易日算好并落盘，页面查历史秒开 */
+    @PostMapping("/daily-recommend/prewarm")
+    public ResponseEntity<?> prewarmDailyRecommend() {
+        boolean started = dailyRecommendService.prewarmHistoryAsync();
+        return ResponseEntity.ok(Map.of("started", started,
+                "message", started ? "已开始预热全部历史推荐" : "预热进行中，请稍候"));
+    }
+
+    /** 预热进度 */
+    @GetMapping("/daily-recommend/prewarm-status")
+    public ResponseEntity<?> prewarmStatus() {
+        return ResponseEntity.ok(Map.of("running", dailyRecommendService.isPrewarmRunning(),
+                "status", dailyRecommendService.getPrewarmStatus()));
+    }
+
     /** 当前跟踪的持仓 */
     @GetMapping("/daily-holdings")
     public ResponseEntity<?> dailyHoldings() {

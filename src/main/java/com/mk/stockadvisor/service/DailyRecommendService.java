@@ -9,9 +9,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
@@ -20,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * 每日推荐：两套独立模型（与 testdata/final_model.py、final_model2.py 的公式完全一致）。
  * <p>
- * 模型1 回踩金叉：|close/MA20-1|<1% 且 MA10>MA20 且 DIF上穿DEA(金叉)；按R5综合排序Top2；
+ * 模型1 回踩金叉：|close/MA20-1|<1% 且 MA10>MA20 且 MA5>MA20 且 DIF上穿DEA(金叉)；按R5综合排序Top2；
  * 模型2 底部放量：close/MA20-1 < -8% 且 当日量/前20日均量>2 且 DIF>DEA；按MACD柱排序Top2。
  * <p>
  * 统一过滤：ST 与股价>300 的股票不推荐。
@@ -45,6 +48,8 @@ public class DailyRecommendService {
     private final Map<String, Map<String, Object>> historyCache = new ConcurrentHashMap<>();
     private volatile String latestTradingDate = "";
     private volatile long latestTradeCheckAt = 0;
+    private final AtomicBoolean prewarmRunning = new AtomicBoolean(false);
+    private volatile String prewarmStatus = "";
 
     // 与 testdata/final_model.py 完全一致的结算口径
     private static final double SLIP = 0.001, COMM = 0.00025, COMM_MIN = 5.0, STAMP = 0.0005;
@@ -158,6 +163,9 @@ public class DailyRecommendService {
         if (hit != null) {
             Map<String, Object> r = new LinkedHashMap<>(hit);
             r.put("fromCache", true);
+            if (r.get("sellAlerts") == null || ((List<?>) r.get("sellAlerts")).isEmpty()) {
+                r.put("sellAlerts", buildSellAlerts(marketDataService.listCachedSymbols()));
+            }
             return r;
         }
         Map<String, Object> body = buildBody(date);
@@ -170,8 +178,13 @@ public class DailyRecommendService {
         return r;
     }
 
-    /** 可选交易日：最近 21 个（最新在前） */
+    /** 可选交易日：有缓存的全部日期（最新在前）；未预热时回退到最近21个 */
     public List<String> availableDates() {
+        if (!historyCache.isEmpty()) {
+            List<String> ds = new ArrayList<>(historyCache.keySet());
+            ds.sort(Comparator.reverseOrder());
+            return ds;
+        }
         String latest = getLatestTradingDate();
         for (String s : marketDataService.listCachedSymbols()) {
             List<Candle> ks = marketDataService.readCacheOnly(s);
@@ -184,19 +197,97 @@ public class DailyRecommendService {
         return latest.isEmpty() ? List.of() : List.of(latest);
     }
 
+    public boolean isPrewarmRunning() { return prewarmRunning.get(); }
+    public String getPrewarmStatus() { return prewarmStatus; }
+
+    /**
+     * 历史推荐全量预热：一次性预加载全市场K线与指标，逐日算推荐后只落盘一次。
+     * 这样页面查任何历史日期都是缓存命中，避免逐日重算+反复写盘导致的卡顿。
+     */
+    public boolean prewarmHistoryAsync() {
+        if (!prewarmRunning.compareAndSet(false, true)) return false;
+        Thread t = new Thread(this::prewarmHistory, "daily-prewarm");
+        t.setDaemon(true);
+        t.start();
+        return true;
+    }
+
+    private void prewarmHistory() {
+        long t0 = System.currentTimeMillis();
+        try {
+            prewarmStatus = "预加载全市场K线...";
+            List<String> symbols = marketDataService.listCachedSymbols();
+            List<Preloaded> pre = preloadAll(symbols);
+            if (pre.isEmpty()) {
+                prewarmStatus = "无可用K线数据";
+                return;
+            }
+            // 交易日历：取全市场出现过的所有交易日（每个 pre 的 dates 并集）
+            Set<String> daySet = new TreeSet<>();
+            for (Preloaded p : pre) for (String d : p.dates) daySet.add(d);
+            List<String> days = new ArrayList<>(daySet);
+            int total = days.size();
+            log.info("[每日推荐] 预热开始 共{}个交易日 预加载{}只", total, pre.size());
+
+            int done = 0;
+            for (String d : days) {
+                Map<String, Object> picks = picksForDate(pre, d);
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("date", d);
+                body.put("generatedAt", java.time.LocalDateTime.now().toString().substring(0, 19));
+                body.put("scanned", pre.size());
+                body.put("model1", Map.of("name", "模型1·回踩金叉", "holdDays", 20,
+                        "partialTp", 0.15, "picks", picks.getOrDefault("model1", List.of())));
+                body.put("model2", Map.of("name", "模型2·底部放量", "holdDays", 30,
+                        "partialTp", 0.0, "picks", picks.getOrDefault("model2", List.of())));
+                body.put("sellAlerts", List.of()); // 卖出提醒是动态的，实时查询时再补
+                historyCache.put(d, body);
+                done++;
+                if (done % 100 == 0) {
+                    prewarmStatus = "已算 " + done + "/" + total + " 个交易日";
+                }
+            }
+            prewarmStatus = "写盘中...";
+            saveHistoryCache(); // 全部算完后只写一次盘
+            long ms = System.currentTimeMillis() - t0;
+            prewarmStatus = "完成 " + total + " 个交易日，耗时 " + (ms / 1000) + " 秒";
+            log.info("[每日推荐] 预热完成 {}个交易日 耗时{}ms", total, ms);
+        } catch (Exception e) {
+            prewarmStatus = "预热失败: " + e.getMessage();
+            log.warn("[每日推荐] 预热失败", e);
+        } finally {
+            prewarmRunning.set(false);
+        }
+    }
+
+    private static final Pattern DATE_IN_BARS = Pattern.compile("\\[\"(\\d{4}-\\d{2}-\\d{2})\"");
+
     public String getLatestTradingDate() {
         long now = System.currentTimeMillis();
-        if (now - latestTradeCheckAt < 60_000 && !latestTradingDate.isEmpty()) {
-            return latestTradingDate; // 60秒内复用，避免每次请求扫描全市场
+        if (now - latestTradeCheckAt < 30_000 && !latestTradingDate.isEmpty()) {
+            return latestTradingDate; // 30秒内复用，避免每次请求扫全部文件
         }
-        String best = marketDataService.getLatestTradeDate();
-        List<Candle> base = marketDataService.readCacheOnly("000001");
-        if (!base.isEmpty()) {
-            String d = base.get(base.size() - 1).date();
-            if (d.compareTo(best) > 0) best = d;
-        }
-        if (best.compareTo(latestTradingDate) > 0) {
-            latestTradingDate = best; // 只增不减
+        String[] best = { marketDataService.getLatestTradeDate() };
+        // 不依赖单只基准股（可能停牌/未刷新）：扫全部缓存文件尾部的最后一根K线日期，取最大值。
+        // 后缀读取（每个文件仅尾部 512 字节），比解析全文件快几个量级。
+        Path dir = marketDataService.dataDir().resolve("kline-cache");
+        try (var stream = Files.list(dir)) {
+            stream.filter(p -> p.getFileName().toString().endsWith(".json")).forEach(p -> {
+                try (RandomAccessFile raf = new RandomAccessFile(p.toFile(), "r")) {
+                    long len = raf.length();
+                    int n = (int) Math.min(512, len);
+                    raf.seek(len - n);
+                    byte[] buf = new byte[n];
+                    raf.readFully(buf);
+                    Matcher m = DATE_IN_BARS.matcher(new String(buf, StandardCharsets.UTF_8));
+                    String local = "";
+                    while (m.find()) if (m.group(1).compareTo(local) > 0) local = m.group(1);
+                    if (!local.isEmpty() && local.compareTo(best[0]) > 0) best[0] = local;
+                } catch (Exception ignore) { }
+            });
+        } catch (Exception ignore) { }
+        if (best[0].compareTo(latestTradingDate) > 0) {
+            latestTradingDate = best[0]; // 只增不减
         }
         latestTradeCheckAt = now;
         return latestTradingDate;
@@ -290,10 +381,10 @@ public class DailyRecommendService {
             if (isSt(name)) return; // 排除 ST / *ST 等风险股（两套模型统一过滤）
             if (c > 300) return;    // 股价>300 不推荐（两套模型统一过滤）
 
-            // 模型1：回踩MA20 (±1%) + MA10>MA20 + MACD金叉(前一日dif<=dea)
+            // 模型1：回踩MA20 (±1%) + MA10>MA20 + MA5>MA20 + MACD金叉(前一日dif<=dea)
             double bias = c / ma20[i] - 1;
             boolean golden = i >= 1 && dif[i - 1] <= dea[i - 1] && dif[i] > dea[i];
-            if (Math.abs(bias) < 0.01 && ma10[i] > ma20[i] && golden) {
+            if (Math.abs(bias) < 0.01 && ma10[i] > ma20[i] && ma5[i] > ma20[i] && golden) {
                 Map<String, Object> p = base(sym, name, ks.get(i), c, ma20[i], dif[i] - dea[i], vol[i]);
                 p.put("pct", pct);
                 p.put("_idx", idx); // 指向全市场因子矩阵，score 在 buildBody 统一计算
@@ -667,7 +758,7 @@ public class DailyRecommendService {
             double bias = c / p.ma20[i] - 1;
             double pct = i >= 1 && p.close[i - 1] > 0 ? c / p.close[i - 1] - 1 : Double.NaN;
             boolean golden = i >= 1 && p.dif[i - 1] <= p.dea[i - 1] && p.dif[i] > p.dea[i];
-            if (Math.abs(bias) < 0.01 && p.ma10[i] > p.ma20[i] && golden) {
+            if (Math.abs(bias) < 0.01 && p.ma10[i] > p.ma20[i] && p.ma5[i] > p.ma20[i] && golden) {
                 Map<String, Object> q = new LinkedHashMap<>();
                 q.put("symbol", p.sym); q.put("name", p.name); q.put("date", date);
                 q.put("price", c); q.put("ma20Bias", bias); q.put("macd", p.dif[i] - p.dea[i]);
