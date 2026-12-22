@@ -1,170 +1,9 @@
 [ {
-  "symbol" : "002766",
-  "name" : "索菱股份",
-  "model" : 1,
-  "buyDate" : "2026-11-02",
-  "buyPrice" : 4.08,
-  "partialDone" : false
-}, {
-  "symbol" : "600114",
-  "name" : "东睦股份",
-  "model" : 2,
-  "buyDate" : "2026-11-02",
-  "buyPrice" : 20.54,
-  "partialDone" : false
-}, {
-  "symbol" : "000625",
-  "name" : "长安汽车",
-  "model" : 1,
-  "buyDate" : "2026-11-03",
-  "buyPrice" : 7.12,
-  "partialDone" : false
-}, {
-  "symbol" : "603194",
-  "name" : "中力股份",
-  "model" : 1,
-  "buyDate" : "2026-11-03",
-  "buyPrice" : 33.42,
-  "partialDone" : false
-}, {
-  "symbol" : "300972",
-  "name" : "万辰集团",
-  "model" : 2,
-  "buyDate" : "2026-11-04",
-  "buyPrice" : 133.9,
-  "partialDone" : false
-}, {
-  "symbol" : "301070",
-  "name" : "开勒股份",
-  "model" : 2,
-  "buyDate" : "2026-11-09",
-  "buyPrice" : 42.1,
-  "partialDone" : false
-}, {
-  "symbol" : "000893",
-  "name" : "亚钾国际",
-  "model" : 2,
-  "buyDate" : "2026-11-10",
-  "buyPrice" : 31.99,
-  "partialDone" : false
-}, {
-  "symbol" : "603083",
-  "name" : "剑桥科技",
-  "model" : 2,
-  "buyDate" : "2026-11-12",
-  "buyPrice" : 122.85,
-  "partialDone" : false
-}, {
-  "symbol" : "601916",
-  "name" : "浙商银行",
-  "model" : 1,
-  "buyDate" : "2026-11-13",
-  "buyPrice" : 2.96,
-  "partialDone" : false
-}, {
-  "symbol" : "600008",
-  "name" : "首创环保",
-  "model" : 1,
-  "buyDate" : "2026-11-16",
-  "buyPrice" : 2.8,
-  "partialDone" : false
-}, {
-  "symbol" : "001227",
-  "name" : "兰州银行",
-  "model" : 1,
-  "buyDate" : "2026-11-16",
-  "buyPrice" : 2.15,
-  "partialDone" : false
-}, {
-  "symbol" : "300316",
-  "name" : "晶盛机电",
-  "model" : 2,
-  "buyDate" : "2026-11-16",
-  "buyPrice" : 30.35,
-  "partialDone" : false
-}, {
-  "symbol" : "603353",
-  "name" : "和顺石油",
-  "model" : 2,
-  "buyDate" : "2026-11-17",
-  "buyPrice" : 25.94,
-  "partialDone" : false
-}, {
-  "symbol" : "002625",
-  "name" : "光启技术",
-  "model" : 2,
-  "buyDate" : "2026-11-17",
-  "buyPrice" : 18.2,
-  "partialDone" : false
-}, {
-  "symbol" : "000828",
-  "name" : "东莞控股",
-  "model" : 1,
-  "buyDate" : "2026-11-18",
-  "buyPrice" : 9.99,
-  "partialDone" : false
-}, {
-  "symbol" : "300062",
-  "name" : "中能电气",
-  "model" : 2,
-  "buyDate" : "2026-11-19",
-  "buyPrice" : 5.09,
-  "partialDone" : false
-}, {
-  "symbol" : "002356",
-  "name" : "鹏飞绿能",
-  "model" : 2,
-  "buyDate" : "2026-11-19",
-  "buyPrice" : 2.09,
-  "partialDone" : false
-}, {
-  "symbol" : "301013",
-  "name" : "利和兴",
-  "model" : 2,
-  "buyDate" : "2026-11-20",
-  "buyPrice" : 21.91,
-  "partialDone" : false
-}, {
-  "symbol" : "600936",
-  "name" : "北投科技",
-  "model" : 2,
-  "buyDate" : "2026-11-20",
-  "buyPrice" : 3.38,
-  "partialDone" : false
-}, {
-  "symbol" : "603516",
-  "name" : "淳中科技",
-  "model" : 2,
-  "buyDate" : "2026-11-25",
-  "buyPrice" : 44.93,
-  "partialDone" : false
-}, {
-  "symbol" : "300550",
-  "name" : "和仁科技",
-  "model" : 2,
-  "buyDate" : "2026-11-26",
-  "buyPrice" : 11.66,
-  "partialDone" : false
-}, {
-  "symbol" : "301049",
-  "name" : "超越科技",
-  "model" : 2,
-  "buyDate" : "2026-11-26",
-  "buyPrice" : 16.27,
-  "partialDone" : false
-}, {
-  "symbol" : "603668",
-  "name" : "天马科技",
-  "model" : 2,
-  "buyDate" : "2026-11-27",
-  "buyPrice" : 5.07,
-  "partialDone" : false
-}, {
   "symbol" : "511010",
   "name" : "",
   "model" : 1,
   "buyDate" : "2026-12-02",
-  "buyPrice" : 141.602,
+  "buyPrice" : 140.494,
   "partialDone" : false
 }, {
   "symbol" : "600671",
@@ -206,13 +45,13 @@
   "name" : "汉嘉数智",
   "model" : 1,
   "buyDate" : "2026-12-17",
-  "buyPrice" : 13.65,
+  "buyPrice" : 13.68,
   "partialDone" : false
 }, {
-  "symbol" : "601665",
-  "name" : "齐鲁银行",
-  "model" : 1,
-  "buyDate" : "2026-12-17",
-  "buyPrice" : 6.86,
+  "symbol" : "000048",
+  "name" : "京基智农",
+  "model" : 2,
+  "buyDate" : "2026-12-18",
+  "buyPrice" : 10.92,
   "partialDone" : false
 } ]

@@ -508,7 +508,10 @@ async function initDates(){
     const d = await r.json();
     const sel = document.getElementById('dateSel');
     sel.innerHTML = '';
-    for(const day of (d.dates||[])){
+    const days = Array.isArray(d.dates) ? d.dates.slice() : [];
+    // 兜底：当天走实时不进历史缓存，旧后端可能不返回它，这里强制置顶
+    if(d.latest && days.indexOf(d.latest)<0) days.unshift(d.latest);
+    for(const day of days){
       const o=document.createElement('option');
       o.value=day;
       o.textContent=day + (day===d.latest ? '（当天）' : '');

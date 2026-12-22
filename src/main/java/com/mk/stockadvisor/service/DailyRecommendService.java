@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mk.stockadvisor.model.Candle;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,33 @@ public class DailyRecommendService {
     public DailyRecommendService(MarketDataService marketDataService) {
         this.marketDataService = marketDataService;
         loadHistoryCache();
+    }
+
+    /**
+     * 启动后自动补齐新增交易日：缓存最新日期落后于交易日历最新日期时，自动触发一次全量预热。
+     * 这样每次重启服务都会把缓存跟到最新，避免新交易日（如预热后新到的日期）查不到。
+     */
+    @PostConstruct
+    public void autoPrewarmOnStartup() {
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(3000); // 等服务完全就绪、K线刷新线程启动后再检查
+                List<String> cal = tradingCalendar();
+                if (cal.isEmpty()) return;
+                String calLatest = cal.get(cal.size() - 1);
+                String cacheLatest = historyCache.isEmpty() ? "" : historyCache.keySet().stream().max(Comparator.naturalOrder()).orElse("");
+                log.info("[每日推荐] 启动预热检查：交易日历最新={} 缓存最新={}", calLatest, cacheLatest);
+                if (cacheLatest.compareTo(calLatest) < 0) {
+                    log.info("[每日推荐] 缓存落后，自动预热...");
+                    prewarmHistoryAsync();
+                }
+            } catch (InterruptedException ignored) {
+            } catch (Exception e) {
+                log.warn("[每日推荐] 启动预热检查失败", e);
+            }
+        }, "daily-auto-prewarm-check");
+        t.setDaemon(true);
+        t.start();
     }
 
     private Path cacheFile() { return marketDataService.dataDir().resolve("daily-recommend-cache.json"); }
@@ -178,17 +206,22 @@ public class DailyRecommendService {
         return r;
     }
 
-    /** 可选交易日：有缓存的全部日期（最新在前）；未预热时回退到最近21个 */
+    /**
+     * 可选交易日：交易日历（基准股完整K线日期）+ 历史缓存key 的并集，全部倒序。
+     * 不能只依赖缓存快照——每天新增的交易日（如预热后新到的日期）不在缓存里，会漏掉。
+     */
     public List<String> availableDates() {
-        if (!historyCache.isEmpty()) {
-            List<String> ds = new ArrayList<>(historyCache.keySet());
-            ds.sort(Comparator.reverseOrder());
-            return ds;
-        }
+        TreeSet<String> set = new TreeSet<>(historyCache.keySet());
+        for (String d : tradingCalendar()) set.add(d); // 交易日历兜底，覆盖缓存之后的新交易日
         String latest = getLatestTradingDate();
+        if (!latest.isEmpty()) set.add(latest);
+        List<String> ds = new ArrayList<>(set);
+        ds.sort(Comparator.reverseOrder());
+        if (!ds.isEmpty()) return ds;
+        // 兜底：交易日历也拿不到时，取最近21个
         for (String s : marketDataService.listCachedSymbols()) {
             List<Candle> ks = marketDataService.readCacheOnly(s);
-            if (ks.size() >= 21 && ks.get(ks.size() - 1).date().equals(latest)) {
+            if (ks.size() >= 21) {
                 List<String> out = new ArrayList<>();
                 for (int i = ks.size() - 1; i >= ks.size() - 21; i--) out.add(ks.get(i).date());
                 return out;
